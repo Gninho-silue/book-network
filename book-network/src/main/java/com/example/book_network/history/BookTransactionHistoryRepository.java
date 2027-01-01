@@ -48,7 +48,7 @@ public interface BookTransactionHistoryRepository extends JpaRepository<BookTran
             AND transaction.returnedApproved = false
           """
     )
-    Optional<BookTransactionHistory> findByBookIdAndUserId(Integer bookId, Integer id);
+    Optional<BookTransactionHistory> findByBookIdAndUserId(Integer bookId, Integer userId);
 
     @Query(
             """
@@ -59,5 +59,5 @@ public interface BookTransactionHistoryRepository extends JpaRepository<BookTran
               AND transaction.returnedApproved = false
             """
     )
-    Optional<BookTransactionHistory> findByBookIdAndOwnerId(Integer bookId, Integer id);
+    Optional<BookTransactionHistory> findByBookIdAndOwnerId(Integer bookId, Integer userId);
 }
