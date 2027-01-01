@@ -37,15 +37,11 @@ public class JwtService {
     }
 
     private Claims extractAllClaims(String token) {
-        try {
-            return Jwts.parser()
-                    .verifyWith(getSignInKey()) // Remplace setSigningKey()
-                    .build()
-                    .parseSignedClaims(token)  // Remplace parseClaimsJws()
-                    .getPayload();  // Remplace getBody()
-        } catch (Exception e) {
-            throw new RuntimeException("Token invalided ou expired", e);
-        }
+        return Jwts.parser()
+                .verifyWith(getSignInKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
     }
 
 
