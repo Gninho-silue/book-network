@@ -1,0 +1,86 @@
+@if (selectedBook) {
+  <header class="page-head">
+    <div>
+      <h1>Return “{{ selectedBook.title }}”</h1>
+      <p>{{ selectedBook.authorName }}, ISBN {{ selectedBook.isbn }}</p>
+    </div>
+  </header>
+
+  <form class="form review" (ngSubmit)="returnBook(true)">
+    <div class="field">
+      <label for="rate">Your rating</label>
+      <div class="rate">
+        <input [(ngModel)]="feedbackRequest.note" type="range" id="rate" name="rate" min="0" max="5" step="0.5">
+        <app-rating [rating]="feedbackRequest.note || 0" />
+        <output for="rate">{{ feedbackRequest.note || 'Not rated' }}</output>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="feedback">Your review</label>
+      <textarea [(ngModel)]="feedbackRequest.comment" rows="5" id="feedback" name="feedback"
+                aria-describedby="feedback-hint"></textarea>
+      <p class="field-hint" id="feedback-hint">Add a rating and a few words to publish a review.</p>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="!reviewComplete || submitting">Return with review</button>
+      <button type="button" class="btn" [disabled]="submitting" (click)="returnBook(false)">Return without review</button>
+      <button type="button" class="link-btn" (click)="selectedBook = undefined">Cancel</button>
+    </div>
+  </form>
+} @else {
+  <header class="page-head">
+    <div>
+      <h1>Borrowed books</h1>
+      <p>Books other readers lent you.</p>
+    </div>
+  </header>
+
+  @if (status !== 'ready') {
+    <app-load-state [status]="status" [message]="loadError" (retry)="load()" />
+  } @else if (borrowedBooks.content?.length) {
+    <table class="loans">
+      <thead>
+        <tr>
+          <th scope="col">Book</th>
+          <th scope="col">ISBN</th>
+          <th scope="col">Rating</th>
+          <th scope="col">Status</th>
+          <th scope="col"><span class="visually-hidden">Action</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (book of borrowedBooks.content; track $index) {
+          <tr>
+            <th scope="row">
+              <span class="loan-title">{{ book.title }}</span>
+              <span class="loan-author">{{ book.authorName }}</span>
+            </th>
+            <td>{{ book.isbn }}</td>
+            <td><app-rating [rating]="book.rate || 0" /></td>
+            <td>
+              @if (book.returnedApproved) {
+                <span class="tag tag-ok">Return approved</span>
+              } @else if (book.returned) {
+                <span class="tag">Waiting for the owner</span>
+              } @else {
+                <span class="tag">With you</span>
+              }
+            </td>
+            <td>@if (!book.returned) {<button type="button" class="btn btn-small btn-primary" (click)="selectBook(book)">Return</button>}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <app-pagination [page]="page" [totalPages]="borrowedBooks.totalPages || 0" (pageChange)="load($event)" />
+  } @else {
+    <div class="empty">
+      <h2>You have not borrowed any book</h2>
+      <p>Pick one from the books other readers share.</p>
+      <a routerLink="/books" class="btn">Browse books</a>
+    </div>
+  }
+}
+
+<app-notice [(message)]="message" [level]="level" />

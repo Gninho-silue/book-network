@@ -1,0 +1,23 @@
+<app-auth-layout>
+  <div class="form">
+    @switch (state) {
+      @case ('activated') {
+        <h1>Your account is active</h1>
+        <p>You can now log in and start borrowing books.</p>
+        <a routerLink="/login" class="btn btn-primary">Log in</a>
+      }
+      @case ('failed') {
+        <h1>That code did not work</h1>
+        <p class="alert" role="alert">{{ message }}</p>
+        <button type="button" class="btn btn-primary" (click)="state = 'form'">Enter another code</button>
+      }
+      @default {
+        <h1>Activate your account</h1>
+        <p>Enter the 6-digit code we sent you by email. It is valid for 15 minutes.</p>
+        <code-input [isCodeHidden]="false" [codeLength]="6" [code]="'number'" [disabled]="state === 'checking'"
+                    (codeCompleted)="onCodeCompleted($event)" />
+        <p role="status">{{ state === 'checking' ? 'Checking your code…' : '' }}</p>
+      }
+    }
+  </div>
+</app-auth-layout>

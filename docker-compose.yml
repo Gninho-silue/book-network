@@ -1,16 +1,21 @@
 services:
   postgres:
     container_name: postgres-sql-sbn
-    image: postgres
+    image: postgres:15
     environment:
-      POSTGRES_USER: username # ajoutez un nom d'utilisateur
-      POSTGRES_PASSWORD: password # ajoutez un mot de passe
+      POSTGRES_USER: ${POSTGRES_USER:?set it in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
       PGDATA: /var/lib/postgresql/data
-      POSTGRES_DB: book_social_network
+      POSTGRES_DB: ${POSTGRES_DB:-book_social_network}
     volumes:
-      - postgres:/data/postgres
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     networks:
       - spring-demo
     restart: unless-stopped
@@ -32,19 +37,28 @@ services:
     ports:
       - "8088:8088"
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/book_social_network
-      - SPRING_DATASOURCE_USERNAME=username
-      - SPRING_DATASOURCE_PASSWORD=password
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/${POSTGRES_DB:-book_social_network}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:?set it in .env}
+      - MAIL_USERNAME=${MAIL_USERNAME:-}
+      - MAIL_PASSWORD=${MAIL_PASSWORD:-}
       - SPRING_MAIL_HOST=mail-dev
+    volumes:
+      - uploads:/app/uploads
     depends_on:
-      - postgres
-      - mail-dev
+      postgres:
+        condition: service_healthy
+      mail-dev:
+        condition: service_started
     networks:
       - spring-demo
     restart: unless-stopped
 
 volumes:
   postgres:
+    driver: local
+  uploads:
     driver: local
 
 networks:

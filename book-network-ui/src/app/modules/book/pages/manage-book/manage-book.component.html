@@ -1,0 +1,70 @@
+<header class="page-head">
+  <h1>{{ editing ? 'Edit book' : 'Add a book' }}</h1>
+</header>
+
+@if (status !== 'ready') {
+  <app-load-state [status]="status" [message]="loadError" (retry)="load()" />
+} @else {
+  <form class="layout" (ngSubmit)="saveBook()" novalidate>
+    <div class="cover">
+      <app-book-cover [title]="bookRequest.title" [author]="bookRequest.authorName" [picture]="selectedPicture" />
+      <div class="field">
+        <label for="cover">Cover picture (optional)</label>
+        <input type="file" id="cover" accept="image/*" aria-describedby="cover-help" (change)="onFileSelected($event)">
+        <div id="cover-help">
+          @if (fileError) {
+            <p class="field-error">{{ fileError }}</p>
+          } @else {
+            <p class="field-hint">Without a picture, the book gets the binding shown above.</p>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="form">
+      @if (error) {
+        <p class="alert" role="alert">{{ error }}</p>
+      }
+
+      <div class="field">
+        <label for="title">Title</label>
+        <input [(ngModel)]="bookRequest.title" name="title" id="title" type="text"
+               [attr.aria-invalid]="!!fieldErrors.title" aria-describedby="title-error">
+        <p class="field-error" id="title-error">{{ fieldErrors.title }}</p>
+      </div>
+
+      <div class="pair">
+        <div class="field">
+          <label for="author">Author</label>
+          <input [(ngModel)]="bookRequest.authorName" name="authorName" id="author" type="text"
+                 [attr.aria-invalid]="!!fieldErrors.authorName" aria-describedby="author-error">
+          <p class="field-error" id="author-error">{{ fieldErrors.authorName }}</p>
+        </div>
+        <div class="field">
+          <label for="isbn">ISBN</label>
+          <input [(ngModel)]="bookRequest.isbn" name="isbn" id="isbn" type="text"
+                 [attr.aria-invalid]="!!fieldErrors.isbn" aria-describedby="isbn-error">
+          <p class="field-error" id="isbn-error">{{ fieldErrors.isbn }}</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="synopsis">Synopsis</label>
+        <textarea [(ngModel)]="bookRequest.synopsis" name="synopsis" id="synopsis" rows="6" maxlength="255"
+                  [attr.aria-invalid]="!!fieldErrors.synopsis" aria-describedby="synopsis-error synopsis-hint"></textarea>
+        <p class="field-error" id="synopsis-error">{{ fieldErrors.synopsis }}</p>
+        <p class="field-hint" id="synopsis-hint">Up to 255 characters.</p>
+      </div>
+
+      <label class="check">
+        <input [(ngModel)]="bookRequest.shareable" name="shareable" type="checkbox">
+        Let other readers borrow this book
+      </label>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" [disabled]="submitting">{{ submitting ? 'Saving…' : 'Save book' }}</button>
+        <a routerLink="/books/my-books" class="btn">Cancel</a>
+      </div>
+    </div>
+  </form>
+}

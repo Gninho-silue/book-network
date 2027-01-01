@@ -1,0 +1,31 @@
+<app-auth-layout>
+  <form class="form" (ngSubmit)="register()" novalidate>
+    <h1>Create an account</h1>
+
+    @if (error) {
+      <p class="alert" role="alert">{{ error }}</p>
+    }
+
+    @for (field of fields; track field.name) {
+      <div class="field">
+        <label [for]="field.name">{{ field.label }}</label>
+        <input [(ngModel)]="registerRequest[field.name]" [name]="field.name" [id]="field.name" [type]="field.type"
+               [autocomplete]="field.autocomplete" [attr.aria-invalid]="!!fieldErrors[field.name]"
+               [attr.aria-describedby]="field.name + '-help'">
+        <div [id]="field.name + '-help'">
+          @if (fieldErrors[field.name]) {
+            <p class="field-error">{{ fieldErrors[field.name] }}</p>
+          } @else if (field.hint) {
+            <p class="field-hint">{{ field.hint }}</p>
+          }
+        </div>
+      </div>
+    }
+
+    <button type="submit" class="btn btn-primary" [disabled]="submitting">
+      {{ submitting ? 'Creating your account…' : 'Create account' }}
+    </button>
+
+    <p>Already have an account? <a routerLink="/login">Log in</a></p>
+  </form>
+</app-auth-layout>

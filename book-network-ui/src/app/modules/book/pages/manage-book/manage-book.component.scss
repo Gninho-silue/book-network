@@ -1,0 +1,28 @@
+.layout {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 42rem);
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.cover { display: grid; gap: var(--space-5); }
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-5);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: 600;
+
+  input { width: 1.25rem; height: 1.25rem; accent-color: var(--lamp); }
+}
+
+@media (max-width: 52rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  app-book-cover { max-width: 10rem; }
+}

@@ -1,0 +1,5 @@
+<span class="stars" role="img" [attr.aria-label]="rating ? rating + ' out of 5' : 'Not rated yet'">
+  @for (icon of stars; track $index) {
+    <i [class]="icon" aria-hidden="true"></i>
+  }
+</span>

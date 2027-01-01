@@ -1,0 +1,42 @@
+<article>
+  <button type="button" class="open" (click)="details.emit(book)">
+    <app-book-cover [title]="book.title || ''" [author]="book.authorName || ''" [picture]="picture" />
+    <h2>{{ book.title }}</h2>
+  </button>
+  <p class="author">{{ book.authorName }}</p>
+
+  @if (manage) {
+    <p>
+      @if (book.archived) {
+        <span class="tag tag-archived">Archived</span>
+      } @else if (book.shareable) {
+        <span class="tag tag-ok">Shared</span>
+      } @else {
+        <span class="tag">Private</span>
+      }
+    </p>
+  } @else {
+    <p class="owner">Lent by {{ book.owner }}</p>
+  }
+
+  <p class="rating">
+    <app-rating [rating]="book.rate || 0" />
+    @if (book.rate) {
+      <span aria-hidden="true">{{ book.rate }}</span>
+    }
+  </p>
+
+  <div class="actions">
+    @if (manage) {
+      <button type="button" class="btn btn-small" (click)="edit.emit(book)">Edit</button>
+      <button type="button" class="btn btn-small" (click)="share.emit(book)">
+        {{ book.shareable ? 'Stop sharing' : 'Share' }}
+      </button>
+      <button type="button" class="btn btn-small" (click)="archived.emit(book)">
+        {{ book.archived ? 'Restore' : 'Archive' }}
+      </button>
+    } @else {
+      <button type="button" class="btn btn-small btn-primary" (click)="borrow.emit(book)">Borrow</button>
+    }
+  </div>
+</article>

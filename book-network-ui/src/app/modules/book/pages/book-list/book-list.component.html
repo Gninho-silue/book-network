@@ -1,0 +1,24 @@
+<header class="page-head">
+  <div>
+    <h1>Books to borrow</h1>
+    <p>Shared by other readers, newest first.</p>
+  </div>
+</header>
+
+@if (status !== 'ready') {
+  <app-load-state shape="books" [status]="status" [message]="loadError" (retry)="load()" />
+} @else if (bookResponse.content?.length) {
+  <div class="shelf">
+    @for (book of bookResponse.content; track book.id) {
+      <app-book-card [book]="book" (borrow)="borrowBook($event)" (details)="displayDetails($event)" />
+    }
+  </div>
+  <app-pagination [page]="page" [totalPages]="bookResponse.totalPages" (pageChange)="load($event)" />
+} @else {
+  <div class="empty">
+    <h2>No books to borrow yet</h2>
+    <p>Books appear here as soon as another reader shares one.</p>
+  </div>
+}
+
+<app-notice [(message)]="message" [level]="level" />

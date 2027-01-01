@@ -30,16 +30,33 @@ public class BookService {
 
     public Integer save(BookRequest request, Authentication connectedUser) {
         User user = (User) connectedUser.getPrincipal();
+        if (request.id() != null) {
+            return update(request, user);
+        }
         Book book = bookMapper.toBook(request);
         book.setOwner(user);
 
         return bookRepository.save(book).getId();
     }
 
+    private Integer update(BookRequest request, User user) {
+        Book book = bookRepository.findById(request.id())
+                .orElseThrow(() -> new EntityNotFoundException("No book found with the ID: " + request.id()));
+        if (!Objects.equals(book.getOwner().getId(), user.getId())) {
+            throw new OperationNotPermittedException("You can only edit books that belong to you.");
+        }
+        book.setTitle(request.title());
+        book.setAuthorName(request.authorName());
+        book.setIsbn(request.isbn());
+        book.setSynopsis(request.synopsis());
+        book.setShareable(request.shareable());
+        return bookRepository.save(book).getId();
+    }
+
     public BookResponse findById(Integer bookId) {
         return bookRepository.findById(bookId)
                 .map(bookMapper::toBookResponse)
-                .orElseThrow(() -> new EntityNotFoundException("No book find with the ID: " + bookId));
+                .orElseThrow(() -> new EntityNotFoundException("No book found with the ID: " + bookId));
     }
 
     public PageResponse<BookResponse> findAllBooks(int page, int size, Authentication connectedUser) {
@@ -207,7 +224,7 @@ public class BookService {
                 .findByBookIdAndOwnerId(bookId, user.getId())
                 .orElseThrow(() -> new OperationNotPermittedException("The Book is not returned yet. " +
                         "You cannot approved its return."));
-        bookTransactionHistory.setReturned(true);
+        bookTransactionHistory.setReturnedApproved(true);
 
         return transactionHistoryRepository.save(bookTransactionHistory).getId();
     }
@@ -217,6 +234,9 @@ public class BookService {
                 .orElseThrow(() -> new EntityNotFoundException("No book found with the ID: " + bookId));
 
         User user = (User) connectedUser.getPrincipal();
+        if (!Objects.equals(book.getOwner().getId(), user.getId())) {
+            throw new OperationNotPermittedException("You can only change the cover of books that belong to you.");
+        }
         var bookCover = fileStorageService.saveFile(file, user.getId());
         book.setBookCover(bookCover);
         bookRepository.save(book);

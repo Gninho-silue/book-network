@@ -1,0 +1,14 @@
+code-input {
+  --item-spacing: 8px;
+  --item-height: 3.5rem;
+  --item-border: 1px solid #7f968e;
+  --item-border-bottom: 1px solid #7f968e;
+  --item-border-has-value: 1px solid #7f968e;
+  --item-border-bottom-has-value: 1px solid #7f968e;
+  --item-border-focused: 2px solid var(--lamp);
+  --item-border-bottom-focused: 2px solid var(--lamp);
+  --item-border-radius: var(--radius);
+  --item-background: var(--surface);
+  --item-shadow-focused: none;
+  font-size: 1.5rem;
+}

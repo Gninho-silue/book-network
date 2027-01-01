@@ -1,0 +1,52 @@
+<header class="page-head">
+  <div>
+    <h1>Returned books</h1>
+    <p>Loans of your own books. Approve a return once you have the book back.</p>
+  </div>
+</header>
+
+@if (status !== 'ready') {
+  <app-load-state [status]="status" [message]="loadError" (retry)="load()" />
+} @else if (returnedBooks.content?.length) {
+  <table class="loans">
+    <thead>
+      <tr>
+        <th scope="col">Book</th>
+        <th scope="col">ISBN</th>
+        <th scope="col">Rating</th>
+        <th scope="col">Status</th>
+        <th scope="col"><span class="visually-hidden">Action</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (book of returnedBooks.content; track $index) {
+        <tr>
+          <th scope="row">
+            <span class="loan-title">{{ book.title }}</span>
+            <span class="loan-author">{{ book.authorName }}</span>
+          </th>
+          <td>{{ book.isbn }}</td>
+          <td><app-rating [rating]="book.rate || 0" /></td>
+          <td>
+            @if (book.returnedApproved) {
+              <span class="tag tag-ok">Back with you</span>
+            } @else if (book.returned) {
+              <span class="tag">Waiting for your approval</span>
+            } @else {
+              <span class="tag">On loan</span>
+            }
+          </td>
+          <td>@if (book.returned && !book.returnedApproved) {<button type="button" class="btn btn-small btn-primary" (click)="approveBookReturn(book)">Approve return</button>}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <app-pagination [page]="page" [totalPages]="returnedBooks.totalPages || 0" (pageChange)="load($event)" />
+} @else {
+  <div class="empty">
+    <h2>None of your books is on loan</h2>
+    <p>When a reader borrows one of them, you can follow its return here.</p>
+  </div>
+}
+
+<app-notice [(message)]="message" [level]="level" />

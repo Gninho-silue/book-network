@@ -1,0 +1,57 @@
+@if (status !== 'ready') {
+  <app-load-state [status]="status" [message]="loadError" (retry)="loadBook()" />
+} @else {
+  <article>
+    <app-book-cover [title]="book.title || ''" [author]="book.authorName || ''" [picture]="picture" />
+    <div class="about">
+      <div>
+        <h1>{{ book.title }}</h1>
+        <p class="author">{{ book.authorName }}</p>
+      </div>
+      <p class="rating">
+        <app-rating [rating]="book.rate || 0" />
+        <span>{{ book.rate || 'Not rated yet' }}</span>
+      </p>
+      <p class="synopsis">{{ book.synopsis }}</p>
+      <dl>
+        <dt>ISBN</dt>
+        <dd>{{ book.isbn }}</dd>
+        <dt>Owner</dt>
+        <dd>{{ book.owner }}</dd>
+        <dt>Status</dt>
+        <dd>
+          @if (book.archived) {
+            <span class="tag tag-archived">Archived</span>
+          } @else if (book.shareable) {
+            <span class="tag tag-ok">Shared</span>
+          } @else {
+            <span class="tag">Private</span>
+          }
+        </dd>
+      </dl>
+    </div>
+  </article>
+
+  <section>
+    <h2>Reader reviews</h2>
+    @if (reviewsStatus !== 'ready') {
+      <app-load-state [status]="reviewsStatus" [message]="reviewsError" (retry)="loadReviews()" />
+    } @else {
+      @for (feedback of feedbacks.content; track $index) {
+        <div class="review">
+          <p class="rating">
+            <app-rating [rating]="feedback.note || 0" />
+            <span>{{ feedback.note }}</span>
+            @if (feedback.ownFeedback) {
+              <span class="tag">Your review</span>
+            }
+          </p>
+          <p>{{ feedback.comment }}</p>
+        </div>
+      } @empty {
+        <p class="none">No reviews yet. Readers can leave one when they return the book.</p>
+      }
+      <app-pagination [page]="page" [totalPages]="feedbacks.totalPages || 0" (pageChange)="loadReviews($event)" />
+    }
+  </section>
+}

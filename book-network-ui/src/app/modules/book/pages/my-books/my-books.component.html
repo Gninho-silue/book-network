@@ -1,0 +1,26 @@
+<header class="page-head">
+  <div>
+    <h1>My books</h1>
+    <p>Only shared books can be borrowed by other readers.</p>
+  </div>
+  <a routerLink="/books/manage" class="btn btn-primary">Add a book</a>
+</header>
+
+@if (status !== 'ready') {
+  <app-load-state shape="books" [status]="status" [message]="loadError" (retry)="load()" />
+} @else if (bookResponse.content?.length) {
+  <div class="shelf">
+    @for (book of bookResponse.content; track book.id) {
+      <app-book-card [book]="book" [manage]="true" (details)="displayDetails($event)" (edit)="editBook($event)"
+                     (share)="shareBook($event)" (archived)="archivedBook($event)" />
+    }
+  </div>
+  <app-pagination [page]="page" [totalPages]="bookResponse.totalPages" (pageChange)="load($event)" />
+} @else {
+  <div class="empty">
+    <h2>Your shelf is empty</h2>
+    <p>Add a book you own, then share it to let other readers borrow it.</p>
+  </div>
+}
+
+<app-notice [(message)]="actionError" level="error" />
