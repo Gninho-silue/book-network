@@ -1,8 +1,11 @@
 spring:
+  config:
+    # Lets `mvn spring-boot:run` read the .env file at the root of the repository
+    import: optional:file:../.env[.properties]
   datasource:
-    url: jdbc:postgresql://localhost:5432/book_social_network
-    username: username
-    password: password
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB:book_social_network}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -16,8 +19,8 @@ spring:
   mail:
     host: localhost
     port: 1025
-    username: silue
-    password: silue
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
     properties:
       mail:
         smtp:
@@ -32,7 +35,7 @@ spring:
 application:
   security:
     jwt:
-      secret-key: wPGNMJ/Vag6i23vF7Dc4la3y8IHirOpmoOQ5jZnbepI=
+      secret-key: ${JWT_SECRET_KEY}
       expiration: 86400000
   mailing:
     frontend:
