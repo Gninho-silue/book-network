@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BookRequest } from '../../../../services/models/book-request';
 import { BookService } from '../../../../services/services/book.service';
-import { BookCoverComponent, coverPicture } from '../../../../shared/book-cover/book-cover.component';
+import { BookCoverComponent } from '../../../../shared/book-cover/book-cover.component';
 import { errorMessage, validationErrors } from '../../../../shared/http-error';
 import { LoadStateComponent, LoadStatus } from '../../../../shared/load-state/load-state.component';
 
@@ -28,6 +28,7 @@ export class ManageBookComponent implements OnInit {
   fieldErrors: Partial<Record<FieldName, string>> = {};
   error = '';
   fileError = '';
+  coverPath?: string;
   selectedPicture?: string;
   selectedBookCover?: File;
   submitting = false;
@@ -60,7 +61,7 @@ export class ManageBookComponent implements OnInit {
           synopsis: book.synopsis as string,
           shareable: book.shareable
         };
-        this.selectedPicture = coverPicture(book.cover);
+        this.coverPath = book.coverPath;
         this.status = 'ready';
       },
       error: err => {
@@ -114,9 +115,9 @@ export class ManageBookComponent implements OnInit {
   private uploadCover(bookId: number, file: File) {
     this.bookService.uploadBookCoverPicture({ 'book-id': bookId, body: { file } }).subscribe({
       next: () => this.leave(),
-      error: () => {
+      error: err => {
         this.submitting = false;
-        this.error = 'The book is saved, but its cover could not be uploaded. Choose a smaller image or try again.';
+        this.error = `The book is saved, but not its cover. ${errorMessage(err, 'Try again in a moment.')}`;
       }
     });
   }

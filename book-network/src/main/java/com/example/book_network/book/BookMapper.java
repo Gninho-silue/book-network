@@ -1,6 +1,6 @@
 package com.example.book_network.book;
 
-import com.example.book_network.file.FileUtils;
+import com.example.book_network.file.FileStorageService;
 import com.example.book_network.history.BookTransactionHistory;
 import org.springframework.stereotype.Service;
 
@@ -19,29 +19,30 @@ public class BookMapper {
                 .build();
     }
 
-    public BookResponse toBookResponse(Book book) {
+    public BookResponse toBookResponse(Book book, boolean available, double rate) {
         return BookResponse.builder()
                 .id(book.getId())
                 .title(book.getTitle())
                 .authorName(book.getAuthorName())
                 .isbn(book.getIsbn())
                 .synopsis(book.getSynopsis())
-                .rate(book.getRate())
+                .rate(rate)
                 .archived(book.isArchived())
                 .shareable(book.isShareable())
                 .owner(book.getOwner().fullName())
-                 .cover(FileUtils.readFileFromLocation(book.getBookCover()))
+                .available(available)
+                .coverPath(FileStorageService.publicPath(book.getBookCover()))
                 .build();
     }
 
-    public BorrowedBookResponse toBorrowedBookResponse(BookTransactionHistory history) {
+    public BorrowedBookResponse toBorrowedBookResponse(BookTransactionHistory history, double rate) {
 
         return BorrowedBookResponse.builder()
                 .id(history.getBook().getId())
                 .title(history.getBook().getTitle())
                 .authorName(history.getBook().getAuthorName())
                 .isbn(history.getBook().getIsbn())
-                .rate(history.getBook().getRate())
+                .rate(rate)
                 .returned(history.isReturned())
                 .returnedApproved(history.isReturnedApproved())
                 .build();

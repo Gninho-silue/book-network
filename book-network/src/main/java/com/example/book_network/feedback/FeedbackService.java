@@ -1,11 +1,11 @@
 package com.example.book_network.feedback;
 
 import com.example.book_network.book.Book;
-import com.example.book_network.book.BookRepository;
+import com.example.book_network.book.BookService;
 import com.example.book_network.common.PageResponse;
 import com.example.book_network.exception.OperationNotPermittedException;
+import com.example.book_network.history.BookTransactionHistoryRepository;
 import com.example.book_network.user.User;
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -21,20 +21,20 @@ import java.util.Objects;
 public class FeedbackService {
 
 
-    private final BookRepository bookRepository;
+    private final BookService bookService;
     private final FeedbackMapper feedbackMapper;
     private final FeedbackRepository feedbackRepository;
+    private final BookTransactionHistoryRepository transactionHistoryRepository;
 
     public Integer save(FeedbackRequest request, Authentication connectedUser) {
-        Book book = bookRepository.findById(request.bookId())
-                .orElseThrow(() -> new EntityNotFoundException("No book found with the ID: " + request.bookId()));
-
-        if (book.isArchived() || !book.isShareable()){
-            throw new OperationNotPermittedException("You cannot give a feedback for an archived or not shareable Book.");
-        }
         User user = (User) connectedUser.getPrincipal();
+        Book book = bookService.findVisibleBook(request.bookId(), user);
         if (Objects.equals(book.getOwner().getId(), user.getId())) {
             throw new OperationNotPermittedException("You cannot give a feedback for your own Book.");
+        }
+        // A past or current loan is enough, even if the owner has withdrawn the book since
+        if (!transactionHistoryRepository.existsByBookIdAndUserId(book.getId(), user.getId())) {
+            throw new OperationNotPermittedException("You can only review a book you have borrowed.");
         }
         Feedback feedback = feedbackMapper.toFeedback(request);
         return feedbackRepository.save(feedback).getId();
@@ -43,6 +43,7 @@ public class FeedbackService {
     public PageResponse<FeedbackResponse> findAllFeedbackByBook(Integer bookId, int page, int size, Authentication connectedUser) {
         Pageable pageable = PageRequest.of(page, size);
         User user = (User) connectedUser.getPrincipal();
+        bookService.findVisibleBook(bookId, user);
         Page<Feedback> feedbacks = feedbackRepository.findAllByBookId(bookId, pageable);
         List<FeedbackResponse> feedbackResponses = feedbacks.stream()
                 .map(f ->feedbackMapper.toFeedbackResponse(f, user.getId()))

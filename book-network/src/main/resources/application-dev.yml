@@ -7,9 +7,12 @@ spring:
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
     driver-class-name: org.postgresql.Driver
+  flyway:
+    # Databases created before Flyway already have the schema of version 1
+    baseline-on-migrate: true
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate # the schema is managed by Flyway
     show-sql: false
     properties:
       hibernate:

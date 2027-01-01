@@ -17,8 +17,9 @@ A web application where readers share their books, borrow from each other, and r
 
 - Registration with an activation code sent by email, then login with a JWT
 - Add, edit, share and archive your own books, with an optional cover picture
+- Search shared books by title, author or ISBN, and see which ones are on loan
 - Borrow a shared book, return it with or without a review, and have the owner approve the return
-- Ratings and reviews on each book's page
+- Ratings and reviews on each book's page, written only by readers who borrowed it
 
 ## Installation
 
@@ -79,7 +80,7 @@ npm start
 ## Tests
 
 ```bash
-# Backend: no database or Docker needed
+# Backend: no database needed; with Docker running, it also tests on PostgreSQL
 cd book-network
 ./mvnw verify
 
@@ -90,8 +91,9 @@ npm test -- --watch=false --browsers=ChromeHeadless
 
 - **Services:** Mockito unit tests of the business rules
 - **Controllers:** `@WebMvcTest` with the real security configuration, including 400, 401 and 404 answers
-- **Repositories, JWT and application context:** Spring tests on an in-memory H2 database (`test` profile)
-- **Frontend:** Jasmine and Karma tests of the components, services and HTTP interceptor
+- **Business rules, JWT and repositories:** tests from the HTTP request to an in-memory H2 database (`test` profile)
+- **PostgreSQL:** Testcontainers runs the migrations, the search, and eight readers borrowing the same book at once. Skipped when Docker is not running
+- **Frontend:** Jasmine and Karma tests of the components, services, route guard and HTTP interceptor
 
 GitHub Actions runs the backend and frontend builds and tests on every pull request and every push to `main`. The Docker image build runs the backend tests too.
 
@@ -128,7 +130,7 @@ The code in `book-network/` is organised by domain rather than by technical laye
 | `user`, `role` | Accounts, activation codes and roles |
 | `security` | JWT creation and verification, access rules |
 | `handler`, `exception` | Conversion of exceptions into HTTP answers |
-| `file`, `email` | Cover storage and activation emails |
+| `file`, `email` | Cover checks and storage, activation emails |
 | `common`, `config` | Audited base entity, page format, Spring beans |
 
 Inside a domain, each class has one responsibility:
@@ -154,10 +156,10 @@ sequenceDiagram
     else token valid
         F->>C: authenticated user
         C->>S: borrowBook(12, user)
-        S->>R: load the book and the user's loans
+        S->>R: load the book and its open loan
         alt unknown book
             S-->>B: 404
-        else rule broken (own book, archived, already borrowed)
+        else rule broken (own book, archived, already on loan)
             S-->>B: 400 with the reason
         else allowed
             S->>R: save the loan
@@ -172,14 +174,28 @@ Services signal problems with exceptions, and `GlobalExceptionHandler` is the on
 |---|---|
 | Invalid request body, or business rule broken | 400 |
 | Token missing, invalid or expired, or wrong password | 401 |
-| Entity not found | 404 |
+| Entity not found, or private book of another reader | 404 |
+| Cover larger than 5 MB | 413 |
+| More than 10 failed logins or activation codes in 15 minutes from one address | 429 |
 | Anything unexpected | 500 with a generic message; the details go to the server log |
 
 #### Accounts
 
 1. Registration stores a disabled account with a BCrypt password hash, and emails a 6-digit code in the background.
-2. The code is valid for 15 minutes. Using an expired code sends a new one.
+2. The code is valid for 15 minutes and works once. Using an expired code sends a new one.
 3. Login returns a JWT signed with HMAC and valid for 24 hours.
+
+#### One copy, one reader
+
+Two readers can ask for the same book at the same moment, and both can pass the check in `BookService` before either loan is saved. The database has the last word: a partial unique index allows a single open loan per book, and the service turns its refusal into the usual "already borrowed" answer.
+
+#### Lists without N+1 queries
+
+A page of books costs the same number of SQL queries whatever its length. Owners are loaded with the books through an entity graph, and the database computes the average ratings and finds the current loans with one query each for the whole page. `BookListQueriesTest` counts the queries and fails if one is added per book.
+
+#### Covers
+
+An uploaded cover is accepted only if its first bytes are those of a JPG, PNG, GIF or WebP image. It is stored under a random name, and the API returns its path. Browsers load it like any other image and keep it in cache. These files are public to anyone who has the address, because an `<img>` tag cannot send a token; the random name is what protects them.
 
 ### Data model
 
@@ -211,6 +227,8 @@ erDiagram
 
 `LOAN` is the `BookTransactionHistory` entity and `ACTIVATION_CODE` is `Token`. Books, loans and reviews also record who created and changed them, and when, through JPA auditing.
 
+Flyway manages the schema, with the migrations in `src/main/resources/db/migration`. Hibernate only checks that the entities match it.
+
 A loan is never deleted. Its two flags describe where it stands:
 
 ```mermaid
@@ -234,9 +252,9 @@ The code is in `book-network-ui/src/app/`.
 | `pages` | Login, registration and account activation, prerendered at build time |
 | `modules/book` | Pages behind the login, loaded on demand and rendered in the browser because they need the token |
 | `shared` | Components used across pages: covers, pagination, loading and error states, messages |
-| `services` | API client generated by `npm run api-gen`, token storage and HTTP interceptor |
+| `services` | API client generated by `npm run api-gen`, token storage, route guard and HTTP interceptor |
 
-The interceptor adds the token to API calls. When the API answers 401, it clears the token and opens the login page. Each page that loads data handles the same three states: loading, error with a retry button, and ready.
+A route guard protects the book pages: a visitor without a valid token goes to the login page, then back to the page they asked for. It only makes navigation smoother; the API is what enforces access. The interceptor adds the token to API calls. When the API answers 401, it clears the token and opens the login page. Each page that loads data handles the same three states: loading, error with a retry button, and ready.
 
 Colours, fonts and spacing are defined once, as CSS variables at the top of `src/styles.scss`.
 
@@ -245,5 +263,6 @@ Colours, fonts and spacing are defined once, as CSS variables at the top of `src
 | Choice | Reason | Trade-off |
 |---|---|---|
 | JWT instead of server sessions | The API stays stateless | A token cannot be revoked before it expires |
-| H2 for tests | They run anywhere, including inside the Docker image build | H2 is not PostgreSQL, so a PostgreSQL-specific problem could go unnoticed |
+| H2 for most tests, Testcontainers for the rest | The suite runs anywhere, and PostgreSQL features are tested on PostgreSQL | Two databases to keep in mind when writing a query |
+| Failed attempts counted in memory | No extra service to run | Each API instance has its own counters, and a proxy must forward the client's address |
 | Covers stored as files | The database stays small | Running several API instances would need shared storage |

@@ -2,6 +2,7 @@ package com.example.book_network.book;
 
 import com.example.book_network.common.PageResponse;
 import com.example.book_network.exception.OperationNotPermittedException;
+import com.example.book_network.security.AttemptLimiter;
 import com.example.book_network.security.JwtService;
 import com.example.book_network.security.RestAuthenticationEntryPoint;
 import com.example.book_network.security.SecurityConfig;
@@ -37,7 +38,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(BookController.class)
-@Import({SecurityConfig.class, BeansConfig.class, RestAuthenticationEntryPoint.class})
+@Import({SecurityConfig.class, BeansConfig.class, RestAuthenticationEntryPoint.class, AttemptLimiter.class})
 @ActiveProfiles("test")
 @ExtendWith(OutputCaptureExtension.class)
 class BookControllerTest {
@@ -53,7 +54,7 @@ class BookControllerTest {
 
     @Test
     void returnsABook() throws Exception {
-        when(service.findById(1)).thenReturn(BookResponse.builder().id(1).title("Dune").owner("Ada Reader").build());
+        when(service.findById(eq(1), any())).thenReturn(BookResponse.builder().id(1).title("Dune").owner("Ada Reader").build());
 
         mockMvc.perform(get("/books/1").with(user(user(7, "Ada"))))
                 .andExpect(status().isOk())
@@ -63,7 +64,7 @@ class BookControllerTest {
 
     @Test
     void usesDefaultPaging() throws Exception {
-        when(service.findAllBooks(eq(0), eq(10), any()))
+        when(service.findAllBooks(eq(""), eq(0), eq(10), any()))
                 .thenReturn(new PageResponse<>(List.of(), 0, 10, 0, 0, true, true));
 
         mockMvc.perform(get("/books").with(user(user(7, "Ada"))))
@@ -73,7 +74,7 @@ class BookControllerTest {
 
     @Test
     void unknownBookReturns404() throws Exception {
-        when(service.findById(99)).thenThrow(new EntityNotFoundException("No book found with the ID: 99"));
+        when(service.findById(eq(99), any())).thenThrow(new EntityNotFoundException("No book found with the ID: 99"));
 
         mockMvc.perform(get("/books/99").with(user(user(7, "Ada"))))
                 .andExpect(status().isNotFound())
@@ -117,7 +118,7 @@ class BookControllerTest {
 
     @Test
     void unexpectedErrorIsLoggedButNotSentToTheClient(CapturedOutput output) throws Exception {
-        when(service.findById(1)).thenThrow(new IllegalStateException("jdbc:postgresql://db secret detail"));
+        when(service.findById(eq(1), any())).thenThrow(new IllegalStateException("jdbc:postgresql://db secret detail"));
 
         mockMvc.perform(get("/books/1").with(user(user(7, "Ada"))))
                 .andExpect(status().isInternalServerError())

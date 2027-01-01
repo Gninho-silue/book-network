@@ -4,6 +4,8 @@ spring:
     url: jdbc:h2:mem:book_network;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
     username: sa
     password: ""
+  flyway:
+    enabled: false # the migrations target PostgreSQL: see PostgresIntegrationTest
   jpa:
     hibernate:
       ddl-auto: create-drop

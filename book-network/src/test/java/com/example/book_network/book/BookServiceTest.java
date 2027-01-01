@@ -1,6 +1,7 @@
 package com.example.book_network.book;
 
 import com.example.book_network.exception.OperationNotPermittedException;
+import com.example.book_network.feedback.FeedbackRepository;
 import com.example.book_network.file.FileStorageService;
 import com.example.book_network.history.BookTransactionHistory;
 import com.example.book_network.history.BookTransactionHistoryRepository;
@@ -15,6 +16,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -43,6 +45,8 @@ class BookServiceTest {
     private BookTransactionHistoryRepository historyRepository;
     @Mock
     private BookRepository bookRepository;
+    @Mock
+    private FeedbackRepository feedbackRepository;
     @Mock
     private FileStorageService fileStorageService;
     @InjectMocks
@@ -107,7 +111,7 @@ class BookServiceTest {
         void returnsTheBook() {
             bookExists();
 
-            BookResponse response = service.findById(BOOK_ID);
+            BookResponse response = service.findById(BOOK_ID, as(reader));
 
             assertThat(response.getTitle()).isEqualTo("Dune");
             assertThat(response.getOwner()).isEqualTo("Olga Reader");
@@ -117,16 +121,16 @@ class BookServiceTest {
         void unknownBookIsNotFound() {
             when(bookRepository.findById(BOOK_ID)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.findById(BOOK_ID)).isInstanceOf(EntityNotFoundException.class);
+            assertThatThrownBy(() -> service.findById(BOOK_ID, as(reader))).isInstanceOf(EntityNotFoundException.class);
         }
 
         @Test
         void listsBooksNewestFirstWithPagingInformation() {
             Pageable pageable = PageRequest.of(1, 2, Sort.by("createdDate").descending());
-            when(bookRepository.findAllDisplayableBooks(pageable, reader.getId()))
+            when(bookRepository.findAllDisplayableBooks(pageable, reader.getId(), "dune"))
                     .thenReturn(new PageImpl<>(List.of(book), pageable, 3));
 
-            var page = service.findAllBooks(1, 2, as(reader));
+            var page = service.findAllBooks(" DUNE ", 1, 2, as(reader));
 
             assertThat(page.getContent()).extracting(BookResponse::getTitle).containsExactly("Dune");
             assertThat(page.getTotalElements()).isEqualTo(3);
@@ -202,10 +206,20 @@ class BookServiceTest {
         }
 
         @Test
-        void bookAlreadyBorrowedByTheUserIsRejected() {
+        void bookOnLoanIsRejected() {
             bookExists();
-            when(historyRepository.isAlreadyBorrowByUser(BOOK_ID, reader.getId())).thenReturn(true);
+            when(historyRepository.existsByBookIdAndReturnedApprovedFalse(BOOK_ID)).thenReturn(true);
             assertBorrowRejected(reader, "The requested book is already borrowed.");
+        }
+
+        @Test
+        void losingARaceForTheBookIsRejected() {
+            bookExists();
+            when(historyRepository.save(any())).thenThrow(new DataIntegrityViolationException("one_open_loan_per_book"));
+
+            assertThatThrownBy(() -> service.borrowBook(BOOK_ID, as(reader)))
+                    .isInstanceOf(OperationNotPermittedException.class)
+                    .hasMessage("The requested book is already borrowed.");
         }
 
         private void assertBorrowRejected(User user, String reason) {
