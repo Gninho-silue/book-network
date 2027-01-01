@@ -1,98 +1,60 @@
-import {Component, OnInit} from '@angular/core';
-import {NgForOf, NgIf} from '@angular/common';
-import {BorrowedBookResponse} from '../../../../services/models/borrowed-book-response';
-import {PageResponseBorrowedBookResponse} from '../../../../services/models/page-response-borrowed-book-response';
-import {BookService} from '../../../../services/services/book.service';
-import {RouterLink} from '@angular/router';
+import { Component, OnInit } from '@angular/core';
+import { BorrowedBookResponse } from '../../../../services/models/borrowed-book-response';
+import { PageResponseBorrowedBookResponse } from '../../../../services/models/page-response-borrowed-book-response';
+import { BookService } from '../../../../services/services/book.service';
+import { errorMessage } from '../../../../shared/http-error';
+import { LoadStateComponent, LoadStatus } from '../../../../shared/load-state/load-state.component';
+import { NoticeComponent } from '../../../../shared/notice/notice.component';
+import { PaginationComponent } from '../../../../shared/pagination/pagination.component';
+import { RatingComponent } from '../../components/rating/rating.component';
 
 @Component({
   selector: 'app-returned-book-list',
-  standalone: true,
-  imports: [
-    NgForOf,
-    NgIf
-  ],
-  templateUrl: './returned-book-list.component.html',
-  styleUrls: ['./returned-book-list.component.scss']
+  imports: [LoadStateComponent, NoticeComponent, PaginationComponent, RatingComponent],
+  templateUrl: './returned-book-list.component.html'
 })
 export class ReturnedBookListComponent implements OnInit {
   returnedBooks: PageResponseBorrowedBookResponse = { totalPages: 0 };
   page = 0;
-  size = 5;
+  readonly size = 10;
+  status: LoadStatus = 'loading';
+  loadError = '';
   message = '';
-  level = 'success';
+  level: 'success' | 'error' = 'success';
 
-  constructor(
-    private bookService: BookService
-  ) {
+  constructor(private bookService: BookService) {}
+
+  ngOnInit() {
+    this.load();
   }
 
-  ngOnInit(): void {
-    this.findAllReturnedBooks();
-  }
-
-  private findAllReturnedBooks() {
-    this.bookService.findAllReturnedBooks({
-      page: this.page,
-      size: this.size
-    }).subscribe({
-      next: (resp) => {
+  load(page = this.page) {
+    this.page = page;
+    this.status = 'loading';
+    this.bookService.findAllReturnedBooks({ page, size: this.size }).subscribe({
+      next: resp => {
         this.returnedBooks = resp;
-      }
-    })
-  }
-
-  approveBookReturn(book: BorrowedBookResponse) {
-    if(!book.returned) {
-      return;
-    }
-    this.bookService.approvedReturnBorrowBook({
-      'book-id': book.id as number
-    }).subscribe({
-      next: () => {
-        this.level = 'success';
-        this.message = 'Book return approved';
-        this.findAllReturnedBooks();
+        this.status = 'ready';
+      },
+      error: err => {
+        this.loadError = errorMessage(err, 'The loans of your books could not be loaded.');
+        this.status = 'error';
       }
     });
   }
 
-  goToFirstPage() {
-    if (this.page > 0) {
-      this.page = 0;
-      this.findAllReturnedBooks();
-    }
-  }
-
-  goToPreviousPage() {
-    if (this.page > 0) {
-      this.page--;
-      this.findAllReturnedBooks();
-    }
-  }
-
-  goToPage(pageIndex: number) {
-    if (pageIndex >= 0 && pageIndex < this.page) {
-      this.page = pageIndex;
-      this.findAllReturnedBooks();
-    }
-  }
-
-  goToNextPage() {
-    if (!this.isLastPage) {
-      this.page++;
-      this.findAllReturnedBooks();
-    }
-  }
-
-  goToLastPage() {
-    if (!this.isLastPage) {
-      this.page = (this.returnedBooks.totalPages as number) - 1;
-      this.findAllReturnedBooks();
-    }
-  }
-
-  get isLastPage(): boolean {
-    return this.page == this.returnedBooks.totalPages as number - 1;
+  approveBookReturn(book: BorrowedBookResponse) {
+    this.message = '';
+    this.bookService.approvedReturnBorrowBook({ 'book-id': book.id as number }).subscribe({
+      next: () => {
+        this.level = 'success';
+        this.message = `Return of “${book.title}” approved.`;
+        this.load();
+      },
+      error: err => {
+        this.level = 'error';
+        this.message = errorMessage(err, `The return of “${book.title}” could not be approved.`);
+      }
+    });
   }
 }

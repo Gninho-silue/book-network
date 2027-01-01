@@ -1,34 +1,21 @@
 import { Component, Input } from '@angular/core';
-import { NgForOf, NgIf } from '@angular/common';
+
+const MAX_RATING = 5;
 
 @Component({
   selector: 'app-rating',
-  standalone: true,
-  imports: [NgForOf, NgIf],
   templateUrl: './rating.component.html',
   styleUrl: './rating.component.scss'
 })
 export class RatingComponent {
-  @Input() rating: number = 0;
-  maxRating: number = 5;
+  @Input() rating = 0;
 
-  get fullStars(): number {
-    return Math.floor(this.rating);
-  }
-
-  get hasHalfStar(): boolean {
-    return this.rating % 1 !== 0;
-  }
-
-  get emptyStars(): number {
-    return this.maxRating - Math.ceil(this.rating);
-  }
-
-  get fullStarsArray() {
-    return new Array(this.fullStars);
-  }
-
-  get emptyStarsArray() {
-    return new Array(this.emptyStars);
+  /** One icon per star, the rating being rounded to the nearest half. */
+  get stars(): string[] {
+    const halves = Math.round(this.rating * 2);
+    return Array.from({ length: MAX_RATING }, (_, index) => {
+      const filled = halves - index * 2;
+      return filled >= 2 ? 'fas fa-star' : filled === 1 ? 'fas fa-star-half-stroke' : 'far fa-star';
+    });
   }
 }

@@ -1,29 +1,64 @@
-.navbar {
-  background-color: #f8f9fa; // Couleur de fond de la navbar
+header { background: var(--lamp); color: #fff; }
 
-  .nav-link {
-    color: #333; // Couleur du texte normal
-    font-weight: 500;
-    transition: color 0.3s ease-in-out, transform 0.2s;
-
-    &:hover {
-      color: #007bff; // Couleur du texte au survol (bleu)
-      transform: scale(1.1); // Effet de zoom léger
-    }
-
-    &.active {
-      color: #0056b3; // Couleur du lien actif
-      font-weight: bold;
-    }
-  }
-  .form-control {
-    &:focus {
-      border-color: #28a745;
-      box-shadow: 0 0 5px rgba(40, 167, 69, 0.5);
-      outline: none;
-    }
-
-  }
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-6);
+  max-width: 76rem;
+  min-height: 4rem;
+  margin-inline: auto;
+  padding-inline: var(--space-5);
 }
 
+.brand {
+  color: #fff;
+  font: 600 1.125rem/1.2 var(--font-book);
+  text-decoration: none;
+}
 
+.toggle { display: none; }
+
+.menu, nav, .user { display: flex; align-items: center; }
+.menu { flex: 1; justify-content: space-between; gap: var(--space-5); }
+nav { gap: var(--space-5); }
+.user { gap: var(--space-4); }
+
+nav a {
+  padding: 1.25rem 0 calc(1.25rem - 4px);
+  border-bottom: 4px solid transparent;
+  color: #fff;
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover { border-color: rgb(255 255 255 / 40%); }
+  &.active { border-color: var(--gold); }
+}
+
+button {
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border: 1px solid rgb(255 255 255 / 55%);
+  border-radius: var(--radius);
+  background: none;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover { background: var(--lamp-deep); }
+}
+
+@media (max-width: 62rem) {
+  .toggle { display: block; min-width: 2.75rem; min-height: 2.75rem; margin-left: auto; }
+  .menu { display: none; }
+
+  .menu.open {
+    display: grid;
+    flex-basis: 100%;
+    gap: var(--space-4);
+    padding-bottom: var(--space-5);
+  }
+  nav { display: grid; justify-items: start; gap: 0; }
+  nav a { padding: var(--space-3) 0 calc(var(--space-3) - 4px); }
+  .user { justify-content: space-between; }
+}

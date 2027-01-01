@@ -1,11 +1,5 @@
-<div class="rating">
-  <ng-container *ngFor="let _ of fullStarsArray">
-    <i class="fas fa-star text-warning"></i>
-  </ng-container>
-  <ng-container *ngIf="hasHalfStar">
-    <i class="fas fa-star-half-alt text-warning"></i>
-  </ng-container>
-  <ng-container *ngFor="let _ of emptyStarsArray">
-    <i class="far fa-star text-secondary"></i>
-  </ng-container>
-</div>
+<span class="stars" role="img" [attr.aria-label]="rating ? rating + ' out of 5' : 'Not rated yet'">
+  @for (icon of stars; track $index) {
+    <i [class]="icon" aria-hidden="true"></i>
+  }
+</span>

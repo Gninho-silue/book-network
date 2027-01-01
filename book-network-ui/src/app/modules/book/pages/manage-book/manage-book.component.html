@@ -1,66 +1,70 @@
-<div class="p-2">
-  <h2 class="text-capitalize text-center">Manage my book</h2>
+<header class="page-head">
+  <h1>{{ editing ? 'Edit book' : 'Add a book' }}</h1>
+</header>
 
-  <!-- Affichage des erreurs -->
-  <div *ngIf="errorMsg.length > 0" class="alert alert-danger">
-    <ul>
-      <li *ngFor="let msg of errorMsg">{{ msg }}</li>
-    </ul>
-  </div>
-
-  <div class="d-flex gap-2">
-    <!-- Section image -->
-    <div class="col-3">
-      <img *ngIf="selectedPicture" [src]="selectedPicture || 'https://picsum.photos/200/300'"
-           alt="Book Cover" class="img-thumbnail mt-2">
-      <div class="mt-2">
-        <input type="file" (change)="onFileSelected($event)" accept="image/*">
-        <br>
-        <small *ngIf="!selectedPicture" >Please select a book cover.</small>
+@if (status !== 'ready') {
+  <app-load-state [status]="status" [message]="loadError" (retry)="load()" />
+} @else {
+  <form class="layout" (ngSubmit)="saveBook()" novalidate>
+    <div class="cover">
+      <app-book-cover [title]="bookRequest.title" [author]="bookRequest.authorName" [picture]="selectedPicture" />
+      <div class="field">
+        <label for="cover">Cover picture (optional)</label>
+        <input type="file" id="cover" accept="image/*" aria-describedby="cover-help" (change)="onFileSelected($event)">
+        <div id="cover-help">
+          @if (fileError) {
+            <p class="field-error">{{ fileError }}</p>
+          } @else {
+            <p class="field-hint">Without a picture, the book gets the binding shown above.</p>
+          }
+        </div>
       </div>
     </div>
 
-    <!-- Formulaire -->
-    <div class="col-9">
-      <form class="row g-3">
-        <!-- Titre -->
-        <div class="col-12">
-          <label for="title" class="form-label">Title</label>
-          <input [(ngModel)]="bookRequest.title" name="title" type="text" class="form-control" id="title" placeholder="Book Title">
-        </div>
+    <div class="form">
+      @if (error) {
+        <p class="alert" role="alert">{{ error }}</p>
+      }
 
-        <!-- Auteur & ISBN -->
-        <div class="col-6">
-          <label for="author" class="form-label">Author Name</label>
-          <input [(ngModel)]="bookRequest.authorName" name="authorName" type="text" class="form-control" id="author" placeholder="Author Name">
-        </div>
-        <div class="col-6">
-          <label for="isbn" class="form-label">ISBN</label>
-          <input [(ngModel)]="bookRequest.isbn" name="isbn" type="text" class="form-control" id="isbn" placeholder="ISBN">
-        </div>
+      <div class="field">
+        <label for="title">Title</label>
+        <input [(ngModel)]="bookRequest.title" name="title" id="title" type="text"
+               [attr.aria-invalid]="!!fieldErrors.title" aria-describedby="title-error">
+        <p class="field-error" id="title-error">{{ fieldErrors.title }}</p>
+      </div>
 
-        <!-- Synopsis -->
-        <div class="col-12">
-          <label for="synopsis" class="form-label">Synopsis</label>
-          <textarea [(ngModel)]="bookRequest.synopsis" name="synopsis" class="form-control" id="synopsis" placeholder="Book Synopsis" rows="4"></textarea>
+      <div class="pair">
+        <div class="field">
+          <label for="author">Author</label>
+          <input [(ngModel)]="bookRequest.authorName" name="authorName" id="author" type="text"
+                 [attr.aria-invalid]="!!fieldErrors.authorName" aria-describedby="author-error">
+          <p class="field-error" id="author-error">{{ fieldErrors.authorName }}</p>
         </div>
+        <div class="field">
+          <label for="isbn">ISBN</label>
+          <input [(ngModel)]="bookRequest.isbn" name="isbn" id="isbn" type="text"
+                 [attr.aria-invalid]="!!fieldErrors.isbn" aria-describedby="isbn-error">
+          <p class="field-error" id="isbn-error">{{ fieldErrors.isbn }}</p>
+        </div>
+      </div>
 
-        <!-- Option "Share me" -->
-        <div class="col-12">
-          <input [(ngModel)]="bookRequest.shareable" name="shareable" type="checkbox" class="form-check-input" id="share-me">
-          <label for="share-me" class="form-check-label">Share me</label>
-        </div>
+      <div class="field">
+        <label for="synopsis">Synopsis</label>
+        <textarea [(ngModel)]="bookRequest.synopsis" name="synopsis" id="synopsis" rows="6" maxlength="255"
+                  [attr.aria-invalid]="!!fieldErrors.synopsis" aria-describedby="synopsis-error synopsis-hint"></textarea>
+        <p class="field-error" id="synopsis-error">{{ fieldErrors.synopsis }}</p>
+        <p class="field-hint" id="synopsis-hint">Up to 255 characters.</p>
+      </div>
 
-        <!-- Boutons -->
-        <div class="d-flex justify-content-end gap-2 col-12">
-          <button type="button" class="btn btn-outline-success" (click)="saveBook()">
-            <i class="fas fa-save"></i> Save
-          </button>
-          <a routerLink="/books/my-books" class="btn btn-link text-warning">
-            <i class="fas fa-delete-left"></i> Cancel
-          </a>
-        </div>
-      </form>
+      <label class="check">
+        <input [(ngModel)]="bookRequest.shareable" name="shareable" type="checkbox">
+        Let other readers borrow this book
+      </label>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" [disabled]="submitting">{{ submitting ? 'Saving…' : 'Save book' }}</button>
+        <a routerLink="/books/my-books" class="btn">Cancel</a>
+      </div>
     </div>
-  </div>
-</div>
+  </form>
+}

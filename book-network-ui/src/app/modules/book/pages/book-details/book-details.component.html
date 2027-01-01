@@ -1,72 +1,57 @@
-<div class="d-flex gap-5" *ngIf="book">
-    <div class="col-3">
-        <img class="rounded-1" width="100%" height="auto" [src]="bookCover" alt="Book Cover">
+@if (status !== 'ready') {
+  <app-load-state [status]="status" [message]="loadError" (retry)="loadBook()" />
+} @else {
+  <article>
+    <app-book-cover [title]="book.title || ''" [author]="book.authorName || ''" [picture]="picture" />
+    <div class="about">
+      <div>
+        <h1>{{ book.title }}</h1>
+        <p class="author">{{ book.authorName }}</p>
+      </div>
+      <p class="rating">
+        <app-rating [rating]="book.rate || 0" />
+        <span>{{ book.rate || 'Not rated yet' }}</span>
+      </p>
+      <p class="synopsis">{{ book.synopsis }}</p>
+      <dl>
+        <dt>ISBN</dt>
+        <dd>{{ book.isbn }}</dd>
+        <dt>Owner</dt>
+        <dd>{{ book.owner }}</dd>
+        <dt>Status</dt>
+        <dd>
+          @if (book.archived) {
+            <span class="tag tag-archived">Archived</span>
+          } @else if (book.shareable) {
+            <span class="tag tag-ok">Shared</span>
+          } @else {
+            <span class="tag">Private</span>
+          }
+        </dd>
+      </dl>
     </div>
-    <div class="col-9">
-        <h2 class="fw-bold">{{book.title}}</h2>
-        <div class="d-flex gap-2 align-items-center mb-3">
-            <h5 class="text-muted fst-italic mb-0">by {{book.authorName}}</h5>
-            <span class="badge bg-secondary">{{book.isbn}}</span>
+  </article>
+
+  <section>
+    <h2>Reader reviews</h2>
+    @if (reviewsStatus !== 'ready') {
+      <app-load-state [status]="reviewsStatus" [message]="reviewsError" (retry)="loadReviews()" />
+    } @else {
+      @for (feedback of feedbacks.content; track $index) {
+        <div class="review">
+          <p class="rating">
+            <app-rating [rating]="feedback.note || 0" />
+            <span>{{ feedback.note }}</span>
+            @if (feedback.ownFeedback) {
+              <span class="tag">Your review</span>
+            }
+          </p>
+          <p>{{ feedback.comment }}</p>
         </div>
-
-        <div class="my-3">
-            <app-rating [rating]="book.rate || 0"></app-rating>
-            <span class="fw-bold p-2">{{book.rate || 0}}</span>
-        </div>
-
-        <div class="mb-4">
-            <h5>Synopsis</h5>
-            <p class="text-justify lh-lg">{{book.synopsis}}</p>
-        </div>
-
-        <div class="d-flex gap-2">
-            <span *ngIf="book.archived" class="badge bg-warning"><i class="fas fa-archive"></i> Archived</span>
-            <span *ngIf="book.shareable" class="badge bg-success"><i class="fas fa-share-alt"></i> Shareable</span>
-        </div>
-    </div>
-</div>
-
-<hr class="my-5">
-
-<h3 class="mb-3">Community Reviews</h3>
-
-<div *ngIf="feedbacks.content && feedbacks.content.length > 0; else noReviews">
-    <div class="d-flex flex-column gap-3">
-        <div class="card p-3 shadow-sm border-0" *ngFor="let feedback of feedbacks.content">
-            <div class="d-flex justify-content-between">
-                <div class="d-flex gap-2">
-                    <app-rating [rating]="feedback.note || 0"></app-rating>
-                    <span class="fw-bold">{{feedback.note}}</span>
-                </div>
-                <!-- Assuming feedback has user info or date if available in API, else skip -->
-            </div>
-            <p class="mt-2 mb-0 text-secondary">{{feedback.comment}}</p>
-        </div>
-    </div>
-
-    <!-- Pagination for feedbacks -->
-    <div class="d-flex justify-content-center mt-4" *ngIf="feedbacks.totalPages && feedbacks.totalPages > 1">
-        <nav aria-label="Page navigation example">
-            <ul class="pagination">
-                <li class="page-item" [class.disabled]="page === 0">
-                    <a class="page-link" href="javascript:void(0)" (click)="goToPreviousPage()"><i
-                            class="fa-solid fa-angle-left"></i></a>
-                </li>
-                <li class="page-item" *ngFor="let _ of [].constructor(feedbacks.totalPages); let i = index">
-                    <a class="page-link" href="javascript:void(0)" (click)="goToPage(i)" [class.active]="page === i">{{i
-                        + 1}}</a>
-                </li>
-                <li class="page-item" [class.disabled]="page === (feedbacks.totalPages! - 1)">
-                    <a class="page-link" href="javascript:void(0)" (click)="goToNextPage()"><i
-                            class="fa-solid fa-angle-right"></i></a>
-                </li>
-            </ul>
-        </nav>
-    </div>
-</div>
-
-<ng-template #noReviews>
-    <div class="alert alert-light text-center" role="alert">
-        No reviews yet for this book.
-    </div>
-</ng-template>
+      } @empty {
+        <p class="none">No reviews yet. Readers can leave one when they return the book.</p>
+      }
+      <app-pagination [page]="page" [totalPages]="feedbacks.totalPages || 0" (pageChange)="loadReviews($event)" />
+    }
+  </section>
+}

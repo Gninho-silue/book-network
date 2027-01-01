@@ -1,90 +1,79 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { BookService } from '../../../../services/services/book.service';
-import { FeedbackService } from '../../../../services/services/feedback.service';
 import { BookResponse } from '../../../../services/models/book-response';
 import { PageResponseFeedbackResponse } from '../../../../services/models/page-response-feedback-response';
-import { NgForOf, NgIf } from '@angular/common';
+import { BookService } from '../../../../services/services/book.service';
+import { FeedbackService } from '../../../../services/services/feedback.service';
+import { BookCoverComponent, coverPicture } from '../../../../shared/book-cover/book-cover.component';
+import { errorMessage } from '../../../../shared/http-error';
+import { LoadStateComponent, LoadStatus } from '../../../../shared/load-state/load-state.component';
+import { PaginationComponent } from '../../../../shared/pagination/pagination.component';
 import { RatingComponent } from '../../components/rating/rating.component';
 
 @Component({
-    selector: 'app-book-details',
-    standalone: true,
-    imports: [
-        NgIf,
-        NgForOf,
-        RatingComponent
-    ],
-    templateUrl: './book-details.component.html',
-    styleUrls: ['./book-details.component.scss']
+  selector: 'app-book-details',
+  imports: [BookCoverComponent, LoadStateComponent, PaginationComponent, RatingComponent],
+  templateUrl: './book-details.component.html',
+  styleUrl: './book-details.component.scss'
 })
 export class BookDetailsComponent implements OnInit {
+  book: BookResponse = {};
+  status: LoadStatus = 'loading';
+  loadError = '';
 
-    bookId: number | undefined;
-    book: BookResponse = {};
-    feedbacks: PageResponseFeedbackResponse = { totalPages: 0, content: [] };
-    page = 0;
-    size = 5;
+  feedbacks: PageResponseFeedbackResponse = { totalPages: 0, content: [] };
+  page = 0;
+  readonly size = 5;
+  reviewsStatus: LoadStatus = 'loading';
+  reviewsError = '';
 
-    constructor(
-        private activatedRoute: ActivatedRoute,
-        private bookService: BookService,
-        private feedbackService: FeedbackService
-    ) {
-    }
+  constructor(
+    private activatedRoute: ActivatedRoute,
+    private bookService: BookService,
+    private feedbackService: FeedbackService
+  ) {}
 
-    ngOnInit(): void {
-        this.bookId = this.activatedRoute.snapshot.params['bookId'];
-        if (this.bookId) {
-            this.fetchBookDetails();
-            this.fetchFeedbacks();
-        }
-    }
+  ngOnInit() {
+    this.loadBook();
+    this.loadReviews();
+  }
 
-    private fetchBookDetails() {
-        this.bookService.getBookById({
-            'book-id': this.bookId as number
-        }).subscribe({
-            next: (book) => {
-                this.book = book;
-            }
-        });
-    }
+  loadBook() {
+    this.status = 'loading';
+    this.bookService.getBookById({ 'book-id': this.bookId }).subscribe({
+      next: book => {
+        this.book = book;
+        this.status = 'ready';
+      },
+      error: err => {
+        this.loadError = err.status === 404
+          ? 'This book does not exist or has been removed.'
+          : errorMessage(err, 'The book could not be loaded.');
+        this.status = 'error';
+      }
+    });
+  }
 
-    private fetchFeedbacks() {
-        this.feedbackService.findAllFeedbackByBook({
-            'book-id': this.bookId as number,
-            page: this.page,
-            size: this.size
-        }).subscribe({
-            next: (data) => {
-                this.feedbacks = data;
-            }
-        });
-    }
+  loadReviews(page = this.page) {
+    this.page = page;
+    this.reviewsStatus = 'loading';
+    this.feedbackService.findAllFeedbackByBook({ 'book-id': this.bookId, page, size: this.size }).subscribe({
+      next: data => {
+        this.feedbacks = data;
+        this.reviewsStatus = 'ready';
+      },
+      error: err => {
+        this.reviewsError = errorMessage(err, 'The reviews could not be loaded.');
+        this.reviewsStatus = 'error';
+      }
+    });
+  }
 
-    get bookCover(): string {
-        return this.book.cover
-            ? `data:image/jpg;base64,${this.book.cover}`
-            : "https://picsum.photos/200/300";
-    }
+  get picture(): string | undefined {
+    return coverPicture(this.book.cover);
+  }
 
-    goToPage(pageIndex: number) {
-        this.page = pageIndex;
-        this.fetchFeedbacks();
-    }
-
-    goToNextPage() {
-        if (this.page < (this.feedbacks.totalPages as number) - 1) {
-            this.page++;
-            this.fetchFeedbacks();
-        }
-    }
-
-    goToPreviousPage() {
-        if (this.page > 0) {
-            this.page--;
-            this.fetchFeedbacks();
-        }
-    }
+  private get bookId(): number {
+    return this.activatedRoute.snapshot.params['bookId'];
+  }
 }

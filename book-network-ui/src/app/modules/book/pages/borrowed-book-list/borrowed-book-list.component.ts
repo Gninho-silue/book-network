@@ -1,130 +1,101 @@
-import {Component, OnInit} from '@angular/core';
-import {NgForOf, NgIf} from '@angular/common';
-import {BorrowedBookResponse} from '../../../../services/models/borrowed-book-response';
-import {PageResponseBorrowedBookResponse} from '../../../../services/models/page-response-borrowed-book-response';
-import {BookService} from '../../../../services/services/book.service';
-import {FeedbackRequest} from '../../../../services/models/feedback-request';
-import {FormsModule} from '@angular/forms';
-import {RatingComponent} from '../../components/rating/rating.component';
-import {RouterLink} from '@angular/router';
-import {FeedbackService} from '../../../../services/services/feedback.service';
+import { Component, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { BorrowedBookResponse } from '../../../../services/models/borrowed-book-response';
+import { FeedbackRequest } from '../../../../services/models/feedback-request';
+import { PageResponseBorrowedBookResponse } from '../../../../services/models/page-response-borrowed-book-response';
+import { BookService } from '../../../../services/services/book.service';
+import { FeedbackService } from '../../../../services/services/feedback.service';
+import { errorMessage } from '../../../../shared/http-error';
+import { LoadStateComponent, LoadStatus } from '../../../../shared/load-state/load-state.component';
+import { NoticeComponent } from '../../../../shared/notice/notice.component';
+import { PaginationComponent } from '../../../../shared/pagination/pagination.component';
+import { RatingComponent } from '../../components/rating/rating.component';
 
 @Component({
   selector: 'app-borrowed-book-list',
-  imports: [
-    NgForOf,
-    NgIf,
-    FormsModule,
-    RatingComponent,
-    RouterLink
-  ],
+  imports: [FormsModule, LoadStateComponent, NoticeComponent, PaginationComponent, RatingComponent, RouterLink],
   templateUrl: './borrowed-book-list.component.html',
-  styleUrls: ['./borrowed-book-list.component.scss']
+  styleUrl: './borrowed-book-list.component.scss'
 })
 export class BorrowedBookListComponent implements OnInit {
   borrowedBooks: PageResponseBorrowedBookResponse = { totalPages: 0 };
-  feedbackRequest: FeedbackRequest = {bookId: 0, comment: '', note: 0}
-   page = 0;
-  size = 5;
-  selectedBook: BorrowedBookResponse | undefined = undefined;
-  successMsg = '';
+  feedbackRequest: FeedbackRequest = { bookId: 0, comment: '', note: 0 };
+  selectedBook?: BorrowedBookResponse;
+  submitting = false;
+  page = 0;
+  readonly size = 10;
+  status: LoadStatus = 'loading';
+  loadError = '';
+  message = '';
+  level: 'success' | 'error' = 'success';
 
   constructor(
     private bookService: BookService,
     private feedbackService: FeedbackService
-  ) {
+  ) {}
+
+  ngOnInit() {
+    this.load();
   }
 
-  ngOnInit(): void {
-       this.findAllBorrowedBooks()
-  }
-
-  returnedBorrowedBook(book: BorrowedBookResponse) {
-    this.selectedBook = book;
-    this.feedbackRequest.bookId = book.id as number;
-
-  }
-
-  private findAllBorrowedBooks() {
-    this.bookService.findAllBorrowedBooks(
-      {
-        page: this.page,
-        size: this.size
-      }).subscribe({
-      next: (resp) => {
+  load(page = this.page) {
+    this.page = page;
+    this.status = 'loading';
+    this.bookService.findAllBorrowedBooks({ page, size: this.size }).subscribe({
+      next: resp => {
         this.borrowedBooks = resp;
-      }
-    })
-  }
-
-
-  goToFirstPage() {
-    if (this.page > 0) {
-      this.page = 0;
-      this.findAllBorrowedBooks();
-    }
-  }
-
-  goToPreviousPage() {
-    if (this.page > 0) {
-      this.page--;
-      this.findAllBorrowedBooks();
-    }
-  }
-
-  goToPage(pageIndex: number) {
-    if (pageIndex >= 0 && pageIndex < this.page) {
-      this.page = pageIndex;
-      this.findAllBorrowedBooks();
-    }
-  }
-
-  goToNextPage() {
-    if (!this.isLastPage) {
-      this.page++;
-      this.findAllBorrowedBooks();
-    }
-  }
-
-  goToLastPage() {
-    if (!this.isLastPage) {
-      this.page = (this.borrowedBooks.totalPages as number) - 1;
-      this.findAllBorrowedBooks();
-    }
-  }
-
-  get isLastPage(): boolean {
-    return this.page == this.borrowedBooks.totalPages as number - 1;
-  }
-
-
-  returnBook(withFeedback: boolean) {
-    this.bookService.returnBorrowBook({
-      'book-id': this.selectedBook?.id as number,
-    }).subscribe({
-      next: () => {
-        if (withFeedback) {
-          this.giveFeedback();
-          this.successMsg = 'Thank you for your feedback ! Book successfully returned.';
-        }
-        else {
-          this.successMsg = 'Book successfully returned.';
-        }
-        this.selectedBook = undefined;
-        this.findAllBorrowedBooks();
+        this.status = 'ready';
       },
-      error: (err) => {
-        console.log(err);
-        this.successMsg = err.message;
+      error: err => {
+        this.loadError = errorMessage(err, 'The books you borrowed could not be loaded.');
+        this.status = 'error';
       }
     });
   }
 
-  private giveFeedback() {
-    this.feedbackService.saveFeedback({
-      body: this.feedbackRequest
-    }).subscribe({
-      next: () => {}
+  selectBook(book: BorrowedBookResponse) {
+    this.selectedBook = book;
+    this.feedbackRequest = { bookId: book.id as number, comment: '', note: 0 };
+  }
+
+  /** The API refuses a review without a rating or a comment. */
+  get reviewComplete(): boolean {
+    return !!this.feedbackRequest.note && this.feedbackRequest.comment.trim().length > 0;
+  }
+
+  returnBook(withReview: boolean) {
+    const title = this.selectedBook?.title;
+    this.message = '';
+    this.submitting = true;
+    this.bookService.returnBorrowBook({ 'book-id': this.selectedBook?.id as number }).subscribe({
+      next: () => {
+        if (withReview) {
+          this.sendReview(title);
+        } else {
+          this.finish('success', `You returned “${title}”.`);
+        }
+      },
+      error: err => {
+        this.submitting = false;
+        this.level = 'error';
+        this.message = errorMessage(err, `“${title}” could not be returned.`);
+      }
     });
+  }
+
+  private sendReview(title?: string) {
+    this.feedbackService.saveFeedback({ body: this.feedbackRequest }).subscribe({
+      next: () => this.finish('success', `You returned “${title}”. Your review is published.`),
+      error: () => this.finish('error', `You returned “${title}”, but your review could not be published.`)
+    });
+  }
+
+  private finish(level: 'success' | 'error', message: string) {
+    this.submitting = false;
+    this.selectedBook = undefined;
+    this.level = level;
+    this.message = message;
+    this.load();
   }
 }

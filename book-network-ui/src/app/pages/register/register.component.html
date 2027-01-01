@@ -1,44 +1,31 @@
-<div class="container-fluid card login-container">
-  <h3 class="text-center">Create an account</h3>
-  <hr>
+<app-auth-layout>
+  <form class="form" (ngSubmit)="register()" novalidate>
+    <h1>Create an account</h1>
 
-  <div class="mb-3">
-    <label for="firstname" class="form-label">Firstname</label>
-    <input [(ngModel)]="registerRequest.firstName" type="text" class="form-control" id="firstname" placeholder="Enter your firstname">
-    <div *ngFor="let error of errorMessages.firstName" class="text-danger mt-1">{{ error }}</div>
-  </div>
+    @if (error) {
+      <p class="alert" role="alert">{{ error }}</p>
+    }
 
-  <div class="mb-3">
-    <label for="lastname" class="form-label">Lastname</label>
-    <input [(ngModel)]="registerRequest.lastName" type="text" class="form-control" id="lastname" placeholder="Enter your lastname">
-    <div *ngFor="let error of errorMessages.lastName" class="text-danger mt-1">{{ error }}</div>
-  </div>
+    @for (field of fields; track field.name) {
+      <div class="field">
+        <label [for]="field.name">{{ field.label }}</label>
+        <input [(ngModel)]="registerRequest[field.name]" [name]="field.name" [id]="field.name" [type]="field.type"
+               [autocomplete]="field.autocomplete" [attr.aria-invalid]="!!fieldErrors[field.name]"
+               [attr.aria-describedby]="field.name + '-help'">
+        <div [id]="field.name + '-help'">
+          @if (fieldErrors[field.name]) {
+            <p class="field-error">{{ fieldErrors[field.name] }}</p>
+          } @else if (field.hint) {
+            <p class="field-hint">{{ field.hint }}</p>
+          }
+        </div>
+      </div>
+    }
 
-  <div class="mb-3">
-    <label for="email" class="form-label">Email address</label>
-    <input [(ngModel)]="registerRequest.email" type="email" class="form-control" id="email" placeholder="name@example.com">
-    <div *ngFor="let error of errorMessages.email" class="text-danger mt-1">{{ error }}</div>
-  </div>
-
-  <div class="mb-3">
-    <label for="password" class="form-label">Password</label>
-    <input [(ngModel)]="registerRequest.password" type="password" class="form-control" id="password" placeholder="Password">
-    <div *ngFor="let error of errorMessages.password" class="text-danger mt-1">{{ error }}</div>
-  </div>
-
-
-
-
-  <!-- Boutons -->
-  <div class="d-flex justify-content-between mb-3">
-    <button (click)="register()" type="button" class="btn btn-primary">
-      <i class="fas fa-user-plus"></i>&nbsp;Register
+    <button type="submit" class="btn btn-primary" [disabled]="submitting">
+      {{ submitting ? 'Creating your account…' : 'Create account' }}
     </button>
-    <div>
-      Already have an account?&nbsp;
-      <button (click)="login()" type="button" class="btn btn-link">
-        <i class="fas fa-sign-in-alt"></i>&nbsp;Login
-      </button>
-    </div>
-  </div>
-</div>
+
+    <p>Already have an account? <a routerLink="/login">Log in</a></p>
+  </form>
+</app-auth-layout>

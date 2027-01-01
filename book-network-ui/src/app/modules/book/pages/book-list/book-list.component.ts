@@ -1,104 +1,62 @@
 import { Component, OnInit } from '@angular/core';
-import { BookService } from '../../../../services/services/book.service';
 import { Router } from '@angular/router';
-import { PageResponseBookResponse } from '../../../../services/models/page-response-book-response';
-import { NgForOf, NgIf } from '@angular/common';
-import { BookCardComponent } from '../../components/book-card/book-card.component';
 import { BookResponse } from '../../../../services/models/book-response';
+import { PageResponseBookResponse } from '../../../../services/models/page-response-book-response';
+import { BookService } from '../../../../services/services/book.service';
+import { errorMessage } from '../../../../shared/http-error';
+import { LoadStateComponent, LoadStatus } from '../../../../shared/load-state/load-state.component';
+import { NoticeComponent } from '../../../../shared/notice/notice.component';
+import { PaginationComponent } from '../../../../shared/pagination/pagination.component';
+import { BookCardComponent } from '../../components/book-card/book-card.component';
 
 @Component({
   selector: 'app-book-list',
-  imports: [
-    NgForOf,
-    BookCardComponent,
-    NgIf
-  ],
-  templateUrl: './book-list.component.html',
-  styleUrl: './book-list.component.scss'
+  imports: [BookCardComponent, LoadStateComponent, NoticeComponent, PaginationComponent],
+  templateUrl: './book-list.component.html'
 })
 export class BookListComponent implements OnInit {
   bookResponse: PageResponseBookResponse = { totalPages: 0 };
-  protected page = 0;
-  private size = 5;
+  page = 0;
+  readonly size = 10;
+  status: LoadStatus = 'loading';
+  loadError = '';
   message = '';
-  level = '';
+  level: 'success' | 'error' = 'success';
 
   constructor(
     private bookService: BookService,
-    private router: Router,
-  ) {
-  }
+    private router: Router
+  ) {}
 
   ngOnInit() {
-    this.findAllBooks();
+    this.load();
   }
 
-  private findAllBooks() {
-    this.bookService.findAllBooks({
-      page: this.page,
-      size: this.size
-    }).subscribe({
+  load(page = this.page) {
+    this.page = page;
+    this.status = 'loading';
+    this.bookService.findAllBooks({ page, size: this.size }).subscribe({
       next: books => {
         this.bookResponse = books;
+        this.status = 'ready';
+      },
+      error: err => {
+        this.loadError = errorMessage(err, 'The books could not be loaded.');
+        this.status = 'error';
       }
     });
   }
 
-  goToFirstPage() {
-    if (this.page > 0) {
-      this.page = 0;
-      this.findAllBooks();
-    }
-  }
-
-  goToPreviousPage() {
-    if (this.page > 0) {
-      this.page--;
-      this.findAllBooks();
-    }
-  }
-
-  goToPage(pageIndex: number) {
-    if (pageIndex >= 0 && pageIndex < this.bookResponse.totalPages) {
-      this.page = pageIndex;
-      this.findAllBooks();
-    }
-  }
-
-  goToNextPage() {
-    if (!this.isLastPage) {
-      this.page++;
-      this.findAllBooks();
-    }
-  }
-
-  goToLastPage() {
-    if (!this.isLastPage) {
-      this.page = (this.bookResponse.totalPages as number) - 1;
-      this.findAllBooks();
-    }
-  }
-
-  get isLastPage(): boolean {
-    return this.page == this.bookResponse.totalPages as number - 1;
-  }
-
   borrowBook(book: BookResponse) {
     this.message = '';
-    this.bookService.borrowBook({
-      'book-id': book.id as number
-    }).subscribe({
+    this.bookService.borrowBook({ 'book-id': book.id as number }).subscribe({
       next: () => {
         this.level = 'success';
-        this.message = 'Book was successfully borrowed';
-        this.scrollToMessage();
-        this.showToast();
+        this.message = `You borrowed “${book.title}”.`;
       },
-      error: (err) => {
+      error: err => {
         this.level = 'error';
-        this.message = err.error.error;
-        this.scrollToMessage();
-        this.showToast();
+        this.message = errorMessage(err, `“${book.title}” could not be borrowed.`);
       }
     });
   }
@@ -106,20 +64,4 @@ export class BookListComponent implements OnInit {
   displayDetails(book: BookResponse) {
     this.router.navigate(['books', 'details', book.id]);
   }
-
-  scrollToMessage() {
-    setTimeout(() => {
-      const messageElement = document.getElementById('messageBox');
-      if (messageElement) {
-        messageElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      } else {
-      }
-    }, 500);
-  }
-
-  showToast() {
-    setTimeout(() => this.message = '', 5000);
-  }
-
-
 }

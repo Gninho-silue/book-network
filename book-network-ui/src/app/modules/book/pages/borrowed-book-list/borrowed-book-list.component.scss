@@ -1,3 +1,17 @@
-.cursor-pointer {
-  cursor: pointer !important;
+.review { max-width: 40rem; }
+
+.rate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+
+  input {
+    width: 14rem;
+    min-height: 0;
+    padding: 0;
+    accent-color: var(--lamp);
+  }
+
+  output { font-weight: 600; }
 }

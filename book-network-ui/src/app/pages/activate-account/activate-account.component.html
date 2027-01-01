@@ -1,34 +1,23 @@
-<div class="container" *ngIf="submitted else codeForm">
-  <div class="activate-message " *ngIf="isOkay else activationError">
-    <h2>Activation successful !</h2>
-    <p>Your account has been successfully activated.</p>
-    <button class="btn btn-info" (click)="redirectToLogin()">
-      Go to Login
-    </button>
+<app-auth-layout>
+  <div class="form">
+    @switch (state) {
+      @case ('activated') {
+        <h1>Your account is active</h1>
+        <p>You can now log in and start borrowing books.</p>
+        <a routerLink="/login" class="btn btn-primary">Log in</a>
+      }
+      @case ('failed') {
+        <h1>That code did not work</h1>
+        <p class="alert" role="alert">{{ message }}</p>
+        <button type="button" class="btn btn-primary" (click)="state = 'form'">Enter another code</button>
+      }
+      @default {
+        <h1>Activate your account</h1>
+        <p>Enter the 6-digit code we sent you by email. It is valid for 15 minutes.</p>
+        <code-input [isCodeHidden]="false" [codeLength]="6" [code]="'number'" [disabled]="state === 'checking'"
+                    (codeCompleted)="onCodeCompleted($event)" />
+        <p role="status">{{ state === 'checking' ? 'Checking your code…' : '' }}</p>
+      }
+    }
   </div>
-</div>
-
-<ng-template #activationError>
-  <div class="activate-error">
-    <h2>Activation failed !</h2>
-    <p>{{message}} </p>
-    <button class="btn btn-info" (click)="submitted = false">
-      Try again
-    </button>
-  </div>
-</ng-template>
-
-<ng-template #codeForm>
-  <div class="container">
-    <div class="text-center" style="width: 400px;">
-      <h2>Please enter your activation code</h2>
-      <code-input [isCodeHidden]="false"
-                  [codeLength]="6"
-                  [code]="'number'"
-                  (codeCompleted)="onCodeCompleted($event)"
-      >
-
-      </code-input>
-    </div>
-  </div>
-</ng-template>
+</app-auth-layout>

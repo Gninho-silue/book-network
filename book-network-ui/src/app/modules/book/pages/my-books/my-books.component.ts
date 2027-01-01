@@ -1,109 +1,77 @@
-import {Component, OnInit} from '@angular/core';
-import {BookCardComponent} from "../../components/book-card/book-card.component";
-import {NgForOf } from "@angular/common";
-import {PageResponseBookResponse} from '../../../../services/models/page-response-book-response';
-import {BookService} from '../../../../services/services/book.service';
-import {Router, RouterLink, RouterLinkActive} from '@angular/router';
-import {BookResponse} from '../../../../services/models/book-response';
+import { Component, OnInit } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Router, RouterLink } from '@angular/router';
+import { BookResponse } from '../../../../services/models/book-response';
+import { PageResponseBookResponse } from '../../../../services/models/page-response-book-response';
+import { BookService } from '../../../../services/services/book.service';
+import { errorMessage } from '../../../../shared/http-error';
+import { LoadStateComponent, LoadStatus } from '../../../../shared/load-state/load-state.component';
+import { NoticeComponent } from '../../../../shared/notice/notice.component';
+import { PaginationComponent } from '../../../../shared/pagination/pagination.component';
+import { BookCardComponent } from '../../components/book-card/book-card.component';
 
 @Component({
   selector: 'app-my-books',
-  imports: [
-    BookCardComponent,
-    NgForOf,
-    RouterLinkActive,
-    RouterLink
-  ],
-  templateUrl: './my-books.component.html',
-  styleUrl: './my-books.component.scss'
+  imports: [BookCardComponent, LoadStateComponent, NoticeComponent, PaginationComponent, RouterLink],
+  templateUrl: './my-books.component.html'
 })
 export class MyBooksComponent implements OnInit {
-  bookResponse: PageResponseBookResponse = {totalPages: 0};
-  protected page = 0;
-  private size = 5;
+  bookResponse: PageResponseBookResponse = { totalPages: 0 };
+  page = 0;
+  readonly size = 10;
+  status: LoadStatus = 'loading';
+  loadError = '';
+  actionError = '';
 
   constructor(
     private bookService: BookService,
-    private router: Router,
-  ) {
-  }
+    private router: Router
+  ) {}
 
   ngOnInit() {
-    this.findAllBooks();
+    this.load();
   }
 
-  private findAllBooks() {
-    this.bookService.findAllBooksByOwner({
-      page: this.page,
-      size: this.size
-    }).subscribe({
+  load(page = this.page) {
+    this.page = page;
+    this.status = 'loading';
+    this.bookService.findAllBooksByOwner({ page, size: this.size }).subscribe({
       next: books => {
         this.bookResponse = books;
+        this.status = 'ready';
+      },
+      error: err => {
+        this.loadError = errorMessage(err, 'Your books could not be loaded.');
+        this.status = 'error';
       }
     });
   }
 
-  goToFirstPage() {
-    if (this.page > 0) {
-      this.page = 0;
-      this.findAllBooks();
-    }
-  }
-
-  goToPreviousPage() {
-    if (this.page > 0) {
-      this.page--;
-      this.findAllBooks();
-    }
-  }
-
-  goToPage(pageIndex: number) {
-    if (pageIndex >= 0 && pageIndex < this.bookResponse.totalPages) {
-      this.page = pageIndex;
-      this.findAllBooks();
-    }
-  }
-
-  goToNextPage() {
-    if (!this.isLastPage) {
-      this.page++;
-      this.findAllBooks();
-    }
-  }
-
-  goToLastPage() {
-    if (!this.isLastPage) {
-      this.page = (this.bookResponse.totalPages as number) - 1;
-      this.findAllBooks();
-    }
-  }
-
-  get isLastPage(): boolean {
-    return this.page == this.bookResponse.totalPages as number - 1;
-  }
-
-
   archivedBook(book: BookResponse) {
-    this.bookService.updateBookArchivedStatus({
-      'book-id': book.id as number
-    }).subscribe({
-      next: () => {
-        book.archived = !book.archived;
-      }
-    })
+    this.actionError = '';
+    this.bookService.updateBookArchivedStatus({ 'book-id': book.id as number }).subscribe({
+      next: () => book.archived = !book.archived,
+      error: err => this.showActionError(err, book)
+    });
   }
 
   shareBook(book: BookResponse) {
-    this.bookService.updateBookShareableStatus({
-      'book-id': book.id as number
-    }).subscribe({
-      next: () => {
-        book.shareable = !book.shareable;
-      }
-    })
+    this.actionError = '';
+    this.bookService.updateBookShareableStatus({ 'book-id': book.id as number }).subscribe({
+      next: () => book.shareable = !book.shareable,
+      error: err => this.showActionError(err, book)
+    });
   }
 
   editBook(book: BookResponse) {
     this.router.navigate(['books', 'manage', book.id]);
+  }
+
+  displayDetails(book: BookResponse) {
+    this.router.navigate(['books', 'details', book.id]);
+  }
+
+  private showActionError(err: HttpErrorResponse, book: BookResponse) {
+    this.actionError = errorMessage(err, `“${book.title}” could not be updated.`);
   }
 }

@@ -1,41 +1,42 @@
-<div class="card book-card border-2"
-     [class.border-primary]="book.shareable"
-     [class.border-danger]="book.archived"
+<article>
+  <button type="button" class="open" (click)="details.emit(book)">
+    <app-book-cover [title]="book.title || ''" [author]="book.authorName || ''" [picture]="picture" />
+    <h2>{{ book.title }}</h2>
+  </button>
+  <p class="author">{{ book.authorName }}</p>
 
->
-  <img [src]="bookCover" class="card-img-top" alt="{{ book.title }} cover" height="200">
-  <div class="card-body">
-    <h5 class="card-title fs-6 text-nowrap fw-bold mb-1">
-      <i class="fa-solid fa-book"></i> {{ book.title }}
-    </h5>
-    <h6 class="card-subtitle fs-6 text-secondary mb-1">
-      <i class="fa-solid fa-user-check"></i> {{ book.authorName }}
-    </h6>
-    <h6 class="card-subtitle fs-6 text-secondary mb-1">
-      <i class="fa-solid fa-code"></i> {{ book.isbn }}
-    </h6>
-    <h6 class="card-subtitle fs-6 text-secondary mb-1">
-      <i class="fa-solid fa-user"></i> {{ book.owner }}
-    </h6>
-    <hr>
-    <p class="card-text  book-synopsis">{{ book.synopsis }}</p>
-    <div class="card-footer d-flex justify-content-between align-items-center">
-      <div class="rating">
-        <app-rating [rating]="book.rate || 0"></app-rating >
-        <span class="fw-bold" *ngIf="book.rate || 0 > 0">
-          {{book.rate}}
-        </span>
-      </div>
-      <div class="d-flex gap-2" *ngIf="!manage">
-        <i (click)="onShowDetails()" class="fas fa-circle-info text-primary"></i>
-        <i (click)="onBorrow()" class="fas fa-list-check text-primary"></i>
-        <i (click)="onAddToWaitingList()" class="fas fa-hourglass text-secondary"></i>
-      </div>
-      <div   class="d-flex gap-2" *ngIf="manage">
-        <i (click)="onEdit()" class="fas fa-edit text-success"></i>
-        <i (click)="onShare()" class="fas fa-share-nodes text-primary"></i>
-        <i (click)="onArchive()" class="fas fa-archive text-danger"></i>
-      </div>
-    </div>
+  @if (manage) {
+    <p>
+      @if (book.archived) {
+        <span class="tag tag-archived">Archived</span>
+      } @else if (book.shareable) {
+        <span class="tag tag-ok">Shared</span>
+      } @else {
+        <span class="tag">Private</span>
+      }
+    </p>
+  } @else {
+    <p class="owner">Lent by {{ book.owner }}</p>
+  }
+
+  <p class="rating">
+    <app-rating [rating]="book.rate || 0" />
+    @if (book.rate) {
+      <span aria-hidden="true">{{ book.rate }}</span>
+    }
+  </p>
+
+  <div class="actions">
+    @if (manage) {
+      <button type="button" class="btn btn-small" (click)="edit.emit(book)">Edit</button>
+      <button type="button" class="btn btn-small" (click)="share.emit(book)">
+        {{ book.shareable ? 'Stop sharing' : 'Share' }}
+      </button>
+      <button type="button" class="btn btn-small" (click)="archived.emit(book)">
+        {{ book.archived ? 'Restore' : 'Archive' }}
+      </button>
+    } @else {
+      <button type="button" class="btn btn-small btn-primary" (click)="borrow.emit(book)">Borrow</button>
+    }
   </div>
-</div>
+</article>

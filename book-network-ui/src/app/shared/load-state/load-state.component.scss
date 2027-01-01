@@ -1,0 +1,18 @@
+.placeholder {
+  height: 3.5rem;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius);
+  background: #dae5df;
+  animation: pulse 1.4s ease-in-out infinite alternate;
+}
+
+.book {
+  height: auto;
+  margin: 0;
+  aspect-ratio: 2 / 3;
+  border-radius: 2px 5px 5px 2px;
+}
+
+@keyframes pulse {
+  to { opacity: 0.5; }
+}

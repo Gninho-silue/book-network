@@ -1,0 +1,37 @@
+article {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 40rem);
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.about { display: grid; gap: var(--space-5); }
+.author { margin-top: var(--space-2); font-size: 1.125rem; }
+.rating { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; }
+.synopsis { font: 400 1.0625rem/1.65 var(--font-book); overflow-wrap: anywhere; }
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+dt { color: var(--ink-soft); }
+dd { margin: 0; }
+
+section { max-width: 48rem; margin-top: var(--space-7); }
+section h2 { margin-bottom: var(--space-4); }
+
+.review {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.none { color: var(--ink-soft); }
+
+@media (max-width: 52rem) {
+  article { grid-template-columns: minmax(0, 1fr); }
+  app-book-cover { max-width: 11rem; }
+}

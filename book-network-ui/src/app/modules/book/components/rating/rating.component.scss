@@ -1,12 +1,8 @@
-.rating {
-  display: flex;
-  gap: 5px;
-  cursor: pointer;
+.stars {
+  display: inline-flex;
+  gap: 2px;
+  font-size: 0.875rem;
 
-  i {
-    font-size: 1.5rem;
-    transition: color 0.3s ease-in-out;
-
-
-  }
+  .fas { color: #b97a00; }
+  .far { color: #8fa39b; }
 }
