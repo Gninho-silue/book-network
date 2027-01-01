@@ -19,7 +19,7 @@ A web application where readers share their books, borrow from each other, and r
 - Add, edit, share and archive your own books, with an optional cover picture
 - Search shared books by title, author or ISBN, and see which ones are on loan
 - Borrow a shared book, return it with or without a review, and have the owner approve the return
-- Ratings and reviews on each book's page
+- Ratings and reviews on each book's page, written only by readers who borrowed it
 
 ## Installation
 

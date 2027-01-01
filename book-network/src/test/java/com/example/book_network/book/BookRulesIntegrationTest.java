@@ -1,5 +1,6 @@
 package com.example.book_network.book;
 
+import com.example.book_network.feedback.FeedbackRepository;
 import com.example.book_network.history.BookTransactionHistoryRepository;
 import com.example.book_network.user.User;
 import com.example.book_network.user.UserRepository;
@@ -43,6 +44,8 @@ class BookRulesIntegrationTest {
     private BookRepository bookRepository;
     @Autowired
     private BookTransactionHistoryRepository historyRepository;
+    @Autowired
+    private FeedbackRepository feedbackRepository;
 
     private User owner;
     private User reader;
@@ -59,6 +62,7 @@ class BookRulesIntegrationTest {
 
     @AfterEach
     void cleanUp() {
+        feedbackRepository.deleteAll();
         historyRepository.deleteAll();
         bookRepository.deleteAll();
         userRepository.deleteAll();
@@ -112,6 +116,29 @@ class BookRulesIntegrationTest {
         as(reader, get("/books/" + dune)).andExpect(status().isOk());
     }
 
+    @Test
+    void onlyAReaderWhoBorrowedTheBookCanReviewIt() throws Exception {
+        review(reader)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("You can only review a book you have borrowed."));
+
+        as(reader, post("/books/borrow/" + dune));
+
+        review(reader).andExpect(status().isOk());
+        review(otherReader).andExpect(status().isBadRequest());
+        review(owner).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("You cannot give a feedback for your own Book."));
+    }
+
+    @Test
+    void aBorrowerCanReviewABookItsOwnerWithdrew() throws Exception {
+        as(reader, post("/books/borrow/" + dune));
+        as(owner, patch("/books/archived/" + dune));
+
+        review(reader).andExpect(status().isOk());
+        review(otherReader).andExpect(status().isNotFound());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"dune", "HERBERT", " 0441013593 "})
     void searchesTitleAuthorAndIsbn(String query) throws Exception {
@@ -151,6 +178,11 @@ class BookRulesIntegrationTest {
 
         as(owner, multipart("/books/cover/" + dune).file(fake)).andExpect(status().isBadRequest());
         as(owner, get("/books/" + dune)).andExpect(jsonPath("$.coverPath").doesNotExist());
+    }
+
+    private ResultActions review(User user) throws Exception {
+        return as(user, post("/feedbacks").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"note\":4,\"comment\":\"Great\",\"bookId\":" + dune + "}"));
     }
 
     private ResultActions as(User user, MockHttpServletRequestBuilder request) throws Exception {
