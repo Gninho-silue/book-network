@@ -40,7 +40,8 @@ export class LoginComponent implements OnInit {
     this.authService.authenticate({ body: this.authRequest }).subscribe({
       next: (res) => {
         this.tokenService.token = res.token as string;
-        this.router.navigate(['books']);
+        // The router only opens pages of this application, so the parameter cannot lead to another site
+        this.router.navigateByUrl(this.route.snapshot.queryParams['returnUrl'] ?? '/books');
       },
       error: (err) => {
         this.submitting = false;

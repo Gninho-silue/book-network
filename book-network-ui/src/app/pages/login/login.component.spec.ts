@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 
 import { LoginComponent } from './login.component';
 
@@ -17,7 +17,7 @@ describe('LoginComponent', () => {
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
     });
     backend = TestBed.inject(HttpTestingController);
-    navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
     fixture = TestBed.createComponent(LoginComponent);
     fixture.detectChanges();
   });
@@ -35,7 +35,14 @@ describe('LoginComponent', () => {
     submit().flush({ token: 'jwt' });
 
     expect(localStorage.getItem('token')).toBe('jwt');
-    expect(navigate).toHaveBeenCalledWith(['books']);
+    expect(navigate).toHaveBeenCalledWith('/books');
+  });
+
+  it('goes back to the page the reader asked for', () => {
+    TestBed.inject(ActivatedRoute).snapshot.queryParams = { returnUrl: '/books/details/3' };
+    submit().flush({ token: 'jwt' });
+
+    expect(navigate).toHaveBeenCalledWith('/books/details/3');
   });
 
   it('shows why the login was refused and allows another attempt', () => {
