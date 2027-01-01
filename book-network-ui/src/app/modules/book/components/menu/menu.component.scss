@@ -1,0 +1,29 @@
+.navbar {
+  background-color: #f8f9fa; // Couleur de fond de la navbar
+
+  .nav-link {
+    color: #333; // Couleur du texte normal
+    font-weight: 500;
+    transition: color 0.3s ease-in-out, transform 0.2s;
+
+    &:hover {
+      color: #007bff; // Couleur du texte au survol (bleu)
+      transform: scale(1.1); // Effet de zoom léger
+    }
+
+    &.active {
+      color: #0056b3; // Couleur du lien actif
+      font-weight: bold;
+    }
+  }
+  .form-control {
+    &:focus {
+      border-color: #28a745;
+      box-shadow: 0 0 5px rgba(40, 167, 69, 0.5);
+      outline: none;
+    }
+
+  }
+}
+
+

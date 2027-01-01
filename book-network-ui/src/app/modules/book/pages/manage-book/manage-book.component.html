@@ -1,0 +1,66 @@
+<div class="p-2">
+  <h2 class="text-capitalize text-center">Manage my book</h2>
+
+  <!-- Affichage des erreurs -->
+  <div *ngIf="errorMsg.length > 0" class="alert alert-danger">
+    <ul>
+      <li *ngFor="let msg of errorMsg">{{ msg }}</li>
+    </ul>
+  </div>
+
+  <div class="d-flex gap-2">
+    <!-- Section image -->
+    <div class="col-3">
+      <img *ngIf="selectedPicture" [src]="selectedPicture || 'https://picsum.photos/200/300'"
+           alt="Book Cover" class="img-thumbnail mt-2">
+      <div class="mt-2">
+        <input type="file" (change)="onFileSelected($event)" accept="image/*">
+        <br>
+        <small *ngIf="!selectedPicture" >Please select a book cover.</small>
+      </div>
+    </div>
+
+    <!-- Formulaire -->
+    <div class="col-9">
+      <form class="row g-3">
+        <!-- Titre -->
+        <div class="col-12">
+          <label for="title" class="form-label">Title</label>
+          <input [(ngModel)]="bookRequest.title" name="title" type="text" class="form-control" id="title" placeholder="Book Title">
+        </div>
+
+        <!-- Auteur & ISBN -->
+        <div class="col-6">
+          <label for="author" class="form-label">Author Name</label>
+          <input [(ngModel)]="bookRequest.authorName" name="authorName" type="text" class="form-control" id="author" placeholder="Author Name">
+        </div>
+        <div class="col-6">
+          <label for="isbn" class="form-label">ISBN</label>
+          <input [(ngModel)]="bookRequest.isbn" name="isbn" type="text" class="form-control" id="isbn" placeholder="ISBN">
+        </div>
+
+        <!-- Synopsis -->
+        <div class="col-12">
+          <label for="synopsis" class="form-label">Synopsis</label>
+          <textarea [(ngModel)]="bookRequest.synopsis" name="synopsis" class="form-control" id="synopsis" placeholder="Book Synopsis" rows="4"></textarea>
+        </div>
+
+        <!-- Option "Share me" -->
+        <div class="col-12">
+          <input [(ngModel)]="bookRequest.shareable" name="shareable" type="checkbox" class="form-check-input" id="share-me">
+          <label for="share-me" class="form-check-label">Share me</label>
+        </div>
+
+        <!-- Boutons -->
+        <div class="d-flex justify-content-end gap-2 col-12">
+          <button type="button" class="btn btn-outline-success" (click)="saveBook()">
+            <i class="fas fa-save"></i> Save
+          </button>
+          <a routerLink="/books/my-books" class="btn btn-link text-warning">
+            <i class="fas fa-delete-left"></i> Cancel
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

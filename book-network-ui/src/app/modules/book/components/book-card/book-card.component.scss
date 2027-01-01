@@ -1,0 +1,32 @@
+.book-card {
+  width: 20rem;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+
+  .card-body {
+    padding: 1rem;
+  }
+
+  .book-synopsis {
+    max-height: 80px;  // Limite la hauteur du texte
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .card-footer {
+    background-color: #f8f9fa;
+    padding: 0.75rem;
+    border-top: 1px solid #ddd;
+
+    i {
+      cursor: pointer;
+      transition: transform 0.2s;
+
+      &:hover {
+        transform: scale(1.2);
+      }
+    }
+  }
+}
