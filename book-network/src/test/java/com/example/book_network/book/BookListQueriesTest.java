@@ -61,7 +61,7 @@ class BookListQueriesTest {
     void setUp() {
         role = roleRepository.findByName("USER").orElseThrow();
         connected = saveUser("connected");
-        authenticate();
+        authenticate(connected);
         statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
         statistics.setStatisticsEnabled(true);
     }
@@ -93,10 +93,11 @@ class BookListQueriesTest {
         Book book = saveBook("Dune", saveUser("owner"));
         mockMvc.perform(get("/books").with(user(connected))).andExpect(jsonPath("$.content[0].rate").value(0.0));
 
-        authenticate();
-        review(book, 4);
-        review(book, 5);
-        review(book, 4);
+        int reviewer = 0;
+        for (int note : new int[]{4, 5, 4}) {
+            authenticate(saveUser("reviewer" + reviewer++));
+            review(book, note);
+        }
 
         mockMvc.perform(get("/books").with(user(connected))).andExpect(jsonPath("$.content[0].rate").value(4.3));
         mockMvc.perform(get("/books/" + book.getId()).with(user(connected))).andExpect(jsonPath("$.rate").value(4.3));
@@ -104,7 +105,7 @@ class BookListQueriesTest {
 
     /** One book of another owner, borrowed by the connected user, and one of theirs, lent to another reader. */
     private void addOneBookToEveryList(int i) {
-        authenticate();
+        authenticate(connected);
         User other = saveUser("other" + i);
         Book borrowed = saveBook("Borrowed " + i, other);
         Book lent = saveBook("Lent " + i, connected);
@@ -115,8 +116,8 @@ class BookListQueriesTest {
     }
 
     /** Auditing needs a user to save entities, and MockMvc clears the context after each request. */
-    private void authenticate() {
-        SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken(connected, null, List.of()));
+    private void authenticate(User user) {
+        SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken(user, null, List.of()));
     }
 
     private long countQueries(String url, int expectedBooks) throws Exception {

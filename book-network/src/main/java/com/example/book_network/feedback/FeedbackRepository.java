@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface FeedbackRepository extends JpaRepository<Feedback, Integer> {
     @Query(
@@ -17,6 +18,8 @@ public interface FeedbackRepository extends JpaRepository<Feedback, Integer> {
         """
     )
     Page<Feedback> findAllByBookId(Integer bookId, Pageable pageable);
+
+    Optional<Feedback> findByBookIdAndCreatedBy(Integer bookId, Integer userId);
 
     /** Ratings of all the given books in one query. Books without a review are absent. */
     @Query(
