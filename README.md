@@ -97,21 +97,153 @@ GitHub Actions runs the backend and frontend builds and tests on every pull requ
 
 ## Architecture
 
+### Overview
+
+```mermaid
+flowchart LR
+    browser["Browser<br/>Angular 19"]
+    api["REST API<br/>Spring Boot 3.4"]
+    db[("PostgreSQL 15")]
+    files[("Cover files<br/>uploads volume")]
+    mail["SMTP server<br/>MailDev in development"]
+
+    browser -- "JSON over HTTP, JWT in the Authorization header" --> api
+    api -- "JPA / Hibernate" --> db
+    api --> files
+    api -- "activation code" --> mail
 ```
-Angular (4200) ──HTTP + JWT──> Spring Boot API (8088) ──> PostgreSQL
-                                        └──SMTP──> MailDev
+
+The frontend and the backend are two separate applications that share only the HTTP contract. The backend publishes it as an OpenAPI description, and the Angular API client is generated from it. The API keeps no session: each request carries its own token.
+
+### Backend
+
+The code in `book-network/` is organised by domain rather than by technical layer, so everything about a feature sits in one package.
+
+| Package | Role |
+|---|---|
+| `auth` | Registration, account activation, login |
+| `book` | Books: creation, editing, sharing, archiving, borrowing and returning |
+| `history` | Loans, one row per borrowing |
+| `feedback` | Ratings and reviews |
+| `user`, `role` | Accounts, activation codes and roles |
+| `security` | JWT creation and verification, access rules |
+| `handler`, `exception` | Conversion of exceptions into HTTP answers |
+| `file`, `email` | Cover storage and activation emails |
+| `common`, `config` | Audited base entity, page format, Spring beans |
+
+Inside a domain, each class has one responsibility:
+
+- The **controller** maps HTTP to Java, validates the request body and contains no business rule.
+- The **service** holds the business rules, such as "you cannot borrow your own book".
+- The **repository** contains the database queries.
+- The **mapper** converts between entities and the request and response objects, so entities are never exposed by the API.
+
+#### Path of a request
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant F as JwtFilter
+    participant C as BookController
+    participant S as BookService
+    participant R as Repositories
+
+    B->>F: POST /books/borrow/12 with a JWT
+    alt token invalid or expired
+        F-->>B: 401
+    else token valid
+        F->>C: authenticated user
+        C->>S: borrowBook(12, user)
+        S->>R: load the book and the user's loans
+        alt unknown book
+            S-->>B: 404
+        else rule broken (own book, archived, already borrowed)
+            S-->>B: 400 with the reason
+        else allowed
+            S->>R: save the loan
+            S-->>B: 200 with the loan id
+        end
+    end
 ```
 
-**Backend** (`book-network/`), one package per domain: `auth`, `book`, `feedback`, `history` (loans), `user`, `role`. Each request goes through a controller, a service that holds the business rules, then a repository.
+Services signal problems with exceptions, and `GlobalExceptionHandler` is the only place that turns them into HTTP answers:
 
-- `security`: `JwtFilter` authenticates each request from its token. A missing, invalid or expired token gets a 401.
-- `handler`: `GlobalExceptionHandler` turns exceptions into JSON errors. Unexpected ones are logged and hidden from the client.
+| Situation | Status |
+|---|---|
+| Invalid request body, or business rule broken | 400 |
+| Token missing, invalid or expired, or wrong password | 401 |
+| Entity not found | 404 |
+| Anything unexpected | 500 with a generic message; the details go to the server log |
 
-**Frontend** (`book-network-ui/src/app/`)
+#### Accounts
 
-- `pages`: login, registration and account activation
-- `modules/book`: the lazy-loaded book pages
-- `shared`: components used across pages (covers, pagination, loading and error states)
-- `services`: API client generated from the OpenAPI description (`npm run api-gen`), plus the interceptor that adds the token and returns to the login page on a 401
+1. Registration stores a disabled account with a BCrypt password hash, and emails a 6-digit code in the background.
+2. The code is valid for 15 minutes. Using an expired code sends a new one.
+3. Login returns a JWT signed with HMAC and valid for 24 hours.
 
-The design tokens (colours, fonts, spacing) are at the top of `src/styles.scss`.
+### Data model
+
+```mermaid
+erDiagram
+    USER ||--o{ BOOK : owns
+    USER ||--o{ LOAN : borrows
+    BOOK ||--o{ LOAN : "is lent in"
+    BOOK ||--o{ FEEDBACK : receives
+    USER ||--o{ ACTIVATION_CODE : "is sent"
+    USER }o--o{ ROLE : has
+
+    BOOK {
+        string title
+        string isbn
+        string bookCover "path of the file"
+        boolean shareable
+        boolean archived
+    }
+    LOAN {
+        boolean returned
+        boolean returnedApproved
+    }
+    FEEDBACK {
+        double note
+        string comment
+    }
+```
+
+`LOAN` is the `BookTransactionHistory` entity and `ACTIVATION_CODE` is `Token`. Books, loans and reviews also record who created and changed them, and when, through JPA auditing.
+
+A loan is never deleted. Its two flags describe where it stands:
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "On loan" as loan
+    state "Waiting for the owner" as waiting
+    state "Closed" as closed
+    [*] --> loan: reader borrows
+    loan --> waiting: reader returns
+    waiting --> closed: owner approves
+    closed --> [*]
+```
+
+### Frontend
+
+The code is in `book-network-ui/src/app/`.
+
+| Folder | Role |
+|---|---|
+| `pages` | Login, registration and account activation, prerendered at build time |
+| `modules/book` | Pages behind the login, loaded on demand and rendered in the browser because they need the token |
+| `shared` | Components used across pages: covers, pagination, loading and error states, messages |
+| `services` | API client generated by `npm run api-gen`, token storage and HTTP interceptor |
+
+The interceptor adds the token to API calls. When the API answers 401, it clears the token and opens the login page. Each page that loads data handles the same three states: loading, error with a retry button, and ready.
+
+Colours, fonts and spacing are defined once, as CSS variables at the top of `src/styles.scss`.
+
+### Technical choices
+
+| Choice | Reason | Trade-off |
+|---|---|---|
+| JWT instead of server sessions | The API stays stateless | A token cannot be revoked before it expires |
+| H2 for tests | They run anywhere, including inside the Docker image build | H2 is not PostgreSQL, so a PostgreSQL-specific problem could go unnoticed |
+| Covers stored as files | The database stays small | Running several API instances would need shared storage |
