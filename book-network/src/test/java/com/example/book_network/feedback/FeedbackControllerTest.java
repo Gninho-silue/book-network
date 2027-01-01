@@ -1,6 +1,7 @@
 package com.example.book_network.feedback;
 
 import com.example.book_network.config.BeansConfig;
+import com.example.book_network.security.AttemptLimiter;
 import com.example.book_network.security.JwtService;
 import com.example.book_network.security.RestAuthenticationEntryPoint;
 import com.example.book_network.security.SecurityConfig;
@@ -25,7 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(FeedbackController.class)
-@Import({SecurityConfig.class, BeansConfig.class, RestAuthenticationEntryPoint.class})
+@Import({SecurityConfig.class, BeansConfig.class, RestAuthenticationEntryPoint.class, AttemptLimiter.class})
 @ActiveProfiles("test")
 class FeedbackControllerTest {
 

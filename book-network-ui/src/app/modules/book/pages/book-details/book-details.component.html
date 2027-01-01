@@ -2,7 +2,7 @@
   <app-load-state [status]="status" [message]="loadError" (retry)="loadBook()" />
 } @else {
   <article>
-    <app-book-cover [title]="book.title || ''" [author]="book.authorName || ''" [picture]="picture" />
+    <app-book-cover [title]="book.title || ''" [author]="book.authorName || ''" [coverPath]="book.coverPath" />
     <div class="about">
       <div>
         <h1>{{ book.title }}</h1>
@@ -26,6 +26,9 @@
             <span class="tag tag-ok">Shared</span>
           } @else {
             <span class="tag">Private</span>
+          }
+          @if (book.available === false) {
+            <span class="tag">On loan</span>
           }
         </dd>
       </dl>

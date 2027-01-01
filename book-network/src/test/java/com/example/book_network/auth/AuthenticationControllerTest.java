@@ -1,6 +1,7 @@
 package com.example.book_network.auth;
 
 import com.example.book_network.config.BeansConfig;
+import com.example.book_network.security.AttemptLimiter;
 import com.example.book_network.security.JwtService;
 import com.example.book_network.security.RestAuthenticationEntryPoint;
 import com.example.book_network.security.SecurityConfig;
@@ -27,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** These routes are public: no request here carries a user or a token. */
 @WebMvcTest(AuthenticationController.class)
-@Import({SecurityConfig.class, BeansConfig.class, RestAuthenticationEntryPoint.class})
+@Import({SecurityConfig.class, BeansConfig.class, RestAuthenticationEntryPoint.class, AttemptLimiter.class})
 @ActiveProfiles("test")
 class AuthenticationControllerTest {
 

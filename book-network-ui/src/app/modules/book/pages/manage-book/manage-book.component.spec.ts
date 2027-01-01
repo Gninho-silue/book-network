@@ -38,8 +38,8 @@ describe('ManageBookComponent', () => {
     component.selectedBookCover = new File(['x'], 'cover.png', { type: 'image/png' });
     component.saveBook();
     saveRequest().flush(8);
-    coverRequest().flush({}, { status: 500, statusText: 'Server Error' });
-    expect(component.error).toContain('cover could not be uploaded');
+    coverRequest().flush({ error: 'The file is too large: the limit is 5 MB.' }, { status: 413, statusText: 'Too Large' });
+    expect(component.error).toBe('The book is saved, but not its cover. The file is too large: the limit is 5 MB.');
     expect(navigate).not.toHaveBeenCalled();
 
     component.saveBook();

@@ -15,7 +15,7 @@
                      (share)="shareBook($event)" (archived)="archivedBook($event)" />
     }
   </div>
-  <app-pagination [page]="page" [totalPages]="bookResponse.totalPages" (pageChange)="load($event)" />
+  <app-pagination [page]="page" [totalPages]="bookResponse.totalPages || 0" (pageChange)="load($event)" />
 } @else {
   <div class="empty">
     <h2>Your shelf is empty</h2>

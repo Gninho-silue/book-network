@@ -4,7 +4,7 @@ import { BookResponse } from '../../../../services/models/book-response';
 import { PageResponseFeedbackResponse } from '../../../../services/models/page-response-feedback-response';
 import { BookService } from '../../../../services/services/book.service';
 import { FeedbackService } from '../../../../services/services/feedback.service';
-import { BookCoverComponent, coverPicture } from '../../../../shared/book-cover/book-cover.component';
+import { BookCoverComponent } from '../../../../shared/book-cover/book-cover.component';
 import { errorMessage } from '../../../../shared/http-error';
 import { LoadStateComponent, LoadStatus } from '../../../../shared/load-state/load-state.component';
 import { PaginationComponent } from '../../../../shared/pagination/pagination.component';
@@ -67,10 +67,6 @@ export class BookDetailsComponent implements OnInit {
         this.reviewsStatus = 'error';
       }
     });
-  }
-
-  get picture(): string | undefined {
-    return coverPicture(this.book.cover);
   }
 
   private get bookId(): number {

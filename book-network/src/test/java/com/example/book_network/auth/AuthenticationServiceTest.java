@@ -17,6 +17,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
@@ -63,6 +64,16 @@ class AuthenticationServiceTest {
         assertThatThrownBy(() -> service.activateAccount("111111"))
                 .isInstanceOf(OperationNotPermittedException.class);
         assertThat(tokenRepository.count()).isEqualTo(2);
+    }
+
+    @Test
+    void aCodeWorksOnlyOnce() {
+        tokenRepository.save(Token.builder().token("222222").user(saveUser())
+                .createAt(LocalDateTime.now()).expiredAt(LocalDateTime.now().plusMinutes(15)).build());
+
+        assertThatCode(() -> service.activateAccount("222222")).doesNotThrowAnyException();
+        assertThatThrownBy(() -> service.activateAccount("222222"))
+                .isInstanceOf(OperationNotPermittedException.class);
     }
 
     private User saveUser() {

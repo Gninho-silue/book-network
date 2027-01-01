@@ -16,7 +16,7 @@ import { BookCardComponent } from '../../components/book-card/book-card.componen
   templateUrl: './my-books.component.html'
 })
 export class MyBooksComponent implements OnInit {
-  bookResponse: PageResponseBookResponse = { totalPages: 0 };
+  bookResponse: PageResponseBookResponse = {};
   page = 0;
   readonly size = 10;
   status: LoadStatus = 'loading';

@@ -10,5 +10,5 @@ export interface PageResponseBookResponse {
   number?: number;
   size?: number;
   totalElements?: number;
-  totalPages: number;
+  totalPages?: number;
 }

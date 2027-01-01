@@ -1,6 +1,7 @@
 package com.example.book_network.handler;
 
 import com.example.book_network.exception.OperationNotPermittedException;
+import com.example.book_network.exception.TooManyAttemptsException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -10,6 +11,7 @@ import org.springframework.security.authentication.LockedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -86,6 +88,20 @@ public class GlobalExceptionHandler {
                             .validationErrors(errors)
                             .build()
                 );
+    }
+
+    @ExceptionHandler(TooManyAttemptsException.class)
+    public ResponseEntity<ExceptionResponse> handleException(TooManyAttemptsException exp) {
+        return ResponseEntity
+                .status(TOO_MANY_REQUESTS)
+                .body(ExceptionResponse.builder().error(exp.getMessage()).build());
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ExceptionResponse> handleException(MaxUploadSizeExceededException exp) {
+        return ResponseEntity
+                .status(PAYLOAD_TOO_LARGE)
+                .body(ExceptionResponse.builder().error("The file is too large: the limit is 5 MB.").build());
     }
 
     @ExceptionHandler(Exception.class)

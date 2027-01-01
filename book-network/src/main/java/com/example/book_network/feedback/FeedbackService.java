@@ -2,6 +2,7 @@ package com.example.book_network.feedback;
 
 import com.example.book_network.book.Book;
 import com.example.book_network.book.BookRepository;
+import com.example.book_network.book.BookService;
 import com.example.book_network.common.PageResponse;
 import com.example.book_network.exception.OperationNotPermittedException;
 import com.example.book_network.user.User;
@@ -22,6 +23,7 @@ public class FeedbackService {
 
 
     private final BookRepository bookRepository;
+    private final BookService bookService;
     private final FeedbackMapper feedbackMapper;
     private final FeedbackRepository feedbackRepository;
 
@@ -43,6 +45,7 @@ public class FeedbackService {
     public PageResponse<FeedbackResponse> findAllFeedbackByBook(Integer bookId, int page, int size, Authentication connectedUser) {
         Pageable pageable = PageRequest.of(page, size);
         User user = (User) connectedUser.getPrincipal();
+        bookService.findVisibleBook(bookId, user);
         Page<Feedback> feedbacks = feedbackRepository.findAllByBookId(bookId, pageable);
         List<FeedbackResponse> feedbackResponses = feedbacks.stream()
                 .map(f ->feedbackMapper.toFeedbackResponse(f, user.getId()))

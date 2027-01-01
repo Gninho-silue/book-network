@@ -29,18 +29,20 @@ public class BookController {
 
     @GetMapping("{book-id}")
     public ResponseEntity<BookResponse> getBookById(
-            @PathVariable("book-id") Integer bookId
+            @PathVariable("book-id") Integer bookId,
+            Authentication connectedUser
     ) {
-        return ResponseEntity.ok(service.findById(bookId));
+        return ResponseEntity.ok(service.findById(bookId, connectedUser));
     }
 
     @GetMapping
     public ResponseEntity<PageResponse<BookResponse>> findAllBooks(
+            @RequestParam(name = "query", defaultValue = "", required = false) String query,
             @RequestParam(name = "page", defaultValue = "0", required = false) int page,
             @RequestParam(name = "size", defaultValue = "10", required = false) int size,
             Authentication connectedUser
     ) {
-        return ResponseEntity.ok(service.findAllBooks(page, size, connectedUser));
+        return ResponseEntity.ok(service.findAllBooks(query, page, size, connectedUser));
     }
 
     @GetMapping("/owner")

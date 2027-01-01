@@ -74,7 +74,10 @@ public class AuthenticationService {
     }
 
     private String generateAndSendActivationToken(User user) {
-        String generatedToken = generateActivationCode(6);
+        String generatedToken;
+        do {
+            generatedToken = generateActivationCode(6);
+        } while (tokenRepository.findByToken(generatedToken).isPresent());
         var token = Token.builder()
                 .token(generatedToken)
                 .createAt(LocalDateTime.now())
@@ -121,6 +124,9 @@ public class AuthenticationService {
         Token savedToken = tokenRepository.findByToken(token)
                 .orElseThrow(() -> new OperationNotPermittedException("Invalid Token"));
 
+        if (savedToken.getValidatedAt() != null) {
+            throw new OperationNotPermittedException("This code has already been used.");
+        }
         if (LocalDateTime.now().isAfter(savedToken.getExpiredAt())) {
             sendValidationEmail(savedToken.getUser());
             throw new OperationNotPermittedException("Activation Token is expired. A new token is generated.");
