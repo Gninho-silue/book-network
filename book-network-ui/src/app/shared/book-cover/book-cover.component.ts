@@ -1,4 +1,5 @@
-import { Component, Input } from '@angular/core';
+import { Component, inject, Input } from '@angular/core';
+import { ApiConfiguration } from '../../services/api-configuration';
 
 /** Cloth colours of the bindings drawn for books without a picture: [cloth, lettering]. */
 const CLOTHS = [
@@ -14,8 +15,8 @@ const CLOTHS = [
 @Component({
   selector: 'app-book-cover',
   template: `
-    @if (picture) {
-      <img [src]="picture" alt="">
+    @if (source && source !== failedSource) {
+      <img [src]="source" alt="" loading="lazy" (error)="failedSource = source">
     } @else {
       <div class="cloth" [style.background-color]="cloth[0]" [style.color]="cloth[1]" aria-hidden="true">
         <span class="title">{{ title || 'Untitled' }}</span>
@@ -28,8 +29,18 @@ const CLOTHS = [
 export class BookCoverComponent {
   @Input() title = '';
   @Input() author = '';
-  /** Data URL of the picture. */
-  @Input() picture?: string;
+  /** Path given by the API. */
+  @Input() coverPath?: string;
+  /** Data URL of a picture that is not uploaded yet; it replaces the stored one. */
+  @Input() preview?: string;
+
+  /** A picture that cannot be loaded gives way to the binding. */
+  protected failedSource?: string;
+  private readonly api = inject(ApiConfiguration);
+
+  get source(): string | undefined {
+    return this.preview ?? (this.coverPath && `${this.api.rootUrl}/${this.coverPath}`);
+  }
 
   get cloth(): string[] {
     let hash = 0;
@@ -38,9 +49,4 @@ export class BookCoverComponent {
     }
     return CLOTHS[hash % CLOTHS.length];
   }
-}
-
-/** The API sends covers as Base64. */
-export function coverPicture(cover?: string): string | undefined {
-  return cover ? `data:image/jpeg;base64,${cover}` : undefined;
 }

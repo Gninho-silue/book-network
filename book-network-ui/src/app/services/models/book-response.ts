@@ -5,7 +5,8 @@
 export interface BookResponse {
   archived?: boolean;
   authorName?: string;
-  cover?: string;
+  available?: boolean;
+  coverPath?: string;
   id?: number;
   isbn?: string;
   owner?: string;

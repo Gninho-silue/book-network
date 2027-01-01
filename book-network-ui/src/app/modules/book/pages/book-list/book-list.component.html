@@ -3,17 +3,27 @@
     <h1>Books to borrow</h1>
     <p>Shared by other readers, newest first.</p>
   </div>
+  <div class="field search" role="search">
+    <label for="search">Search</label>
+    <input type="search" id="search" placeholder="Title, author or ISBN" autocomplete="off" (input)="search($event)">
+  </div>
 </header>
 
 @if (status !== 'ready') {
   <app-load-state shape="books" [status]="status" [message]="loadError" (retry)="load()" />
 } @else if (bookResponse.content?.length) {
+  <p class="visually-hidden" role="status">{{ bookResponse.totalElements }} books</p>
   <div class="shelf">
     @for (book of bookResponse.content; track book.id) {
       <app-book-card [book]="book" (borrow)="borrowBook($event)" (details)="displayDetails($event)" />
     }
   </div>
-  <app-pagination [page]="page" [totalPages]="bookResponse.totalPages" (pageChange)="load($event)" />
+  <app-pagination [page]="page" [totalPages]="bookResponse.totalPages || 0" (pageChange)="load($event)" />
+} @else if (query) {
+  <div class="empty" role="status">
+    <h2>No book matches “{{ query }}”</h2>
+    <p>Check the spelling, or search for a single word of the title or the author’s name.</p>
+  </div>
 } @else {
   <div class="empty">
     <h2>No books to borrow yet</h2>

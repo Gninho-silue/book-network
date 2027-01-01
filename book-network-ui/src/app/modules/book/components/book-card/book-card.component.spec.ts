@@ -24,6 +24,22 @@ describe('BookCardComponent', () => {
     expect(borrowed).toHaveBeenCalledOnceWith(book);
   });
 
+  it('cannot be borrowed while it is on loan', () => {
+    render({ book: { title: 'Dune', available: false } });
+    const button = fixture.nativeElement.querySelector('.actions button');
+
+    expect(button.disabled).toBeTrue();
+    expect(button.textContent.trim()).toBe('On loan');
+  });
+
+  it('falls back to the binding when the picture is broken', () => {
+    render({ book: { title: 'Dune', coverPath: 'covers/missing.png' } });
+    fixture.nativeElement.querySelector('img').dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.cloth')).not.toBeNull();
+  });
+
   it('names the owner actions after the state of the book', () => {
     render({ manage: true, book: { title: 'Dune', shareable: true, archived: false } });
     expect(buttons()).toEqual(['Edit', 'Stop sharing', 'Archive']);
@@ -36,8 +52,8 @@ describe('BookCardComponent', () => {
     render({ book: { title: 'Dune' } });
     expect(fixture.nativeElement.querySelector('.cloth').textContent).toContain('Dune');
 
-    render({ book: { title: 'Dune', cover: 'AAAA' } });
+    render({ book: { title: 'Dune', coverPath: 'covers/a.png' } });
     expect(fixture.nativeElement.querySelector('.cloth')).toBeNull();
-    expect(fixture.nativeElement.querySelector('img').src).toBe('data:image/jpeg;base64,AAAA');
+    expect(fixture.nativeElement.querySelector('img').src).toMatch(/\/api\/v1\/covers\/a\.png$/);
   });
 });

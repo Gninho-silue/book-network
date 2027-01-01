@@ -1,6 +1,6 @@
 <article>
   <button type="button" class="open" (click)="details.emit(book)">
-    <app-book-cover [title]="book.title || ''" [author]="book.authorName || ''" [picture]="picture" />
+    <app-book-cover [title]="book.title || ''" [author]="book.authorName || ''" [coverPath]="book.coverPath" />
     <h2>{{ book.title }}</h2>
   </button>
   <p class="author">{{ book.authorName }}</p>
@@ -13,6 +13,9 @@
         <span class="tag tag-ok">Shared</span>
       } @else {
         <span class="tag">Private</span>
+      }
+      @if (book.available === false) {
+        <span class="tag">On loan</span>
       }
     </p>
   } @else {
@@ -36,7 +39,8 @@
         {{ book.archived ? 'Restore' : 'Archive' }}
       </button>
     } @else {
-      <button type="button" class="btn btn-small btn-primary" (click)="borrow.emit(book)">Borrow</button>
+      <button type="button" class="btn btn-small btn-primary" [disabled]="book.available === false"
+              (click)="borrow.emit(book)">{{ book.available === false ? 'On loan' : 'Borrow' }}</button>
     }
   </div>
 </article>

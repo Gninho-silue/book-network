@@ -70,6 +70,15 @@
         "operationId": "findAllBooks",
         "parameters": [
           {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -807,9 +816,8 @@
           "owner": {
             "type": "string"
           },
-          "cover": {
-            "type": "string",
-            "format": "byte"
+          "coverPath": {
+            "type": "string"
           },
           "rate": {
             "type": "number",
@@ -819,6 +827,9 @@
             "type": "boolean"
           },
           "shareable": {
+            "type": "boolean"
+          },
+          "available": {
             "type": "boolean"
           }
         }

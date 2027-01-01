@@ -7,15 +7,16 @@
 } @else {
   <form class="layout" (ngSubmit)="saveBook()" novalidate>
     <div class="cover">
-      <app-book-cover [title]="bookRequest.title" [author]="bookRequest.authorName" [picture]="selectedPicture" />
+      <app-book-cover [title]="bookRequest.title" [author]="bookRequest.authorName" 
+                      [coverPath]="coverPath" [preview]="selectedPicture" />
       <div class="field">
         <label for="cover">Cover picture (optional)</label>
-        <input type="file" id="cover" accept="image/*" aria-describedby="cover-help" (change)="onFileSelected($event)">
+        <input type="file" id="cover" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="cover-help" (change)="onFileSelected($event)">
         <div id="cover-help">
           @if (fileError) {
             <p class="field-error">{{ fileError }}</p>
           } @else {
-            <p class="field-hint">Without a picture, the book gets the binding shown above.</p>
+            <p class="field-hint">JPG, PNG, GIF or WebP, up to 5 MB. Without a picture, the book gets a plain binding.</p>
           }
         </div>
       </div>
