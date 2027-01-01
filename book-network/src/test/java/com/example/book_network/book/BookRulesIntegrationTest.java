@@ -131,6 +131,19 @@ class BookRulesIntegrationTest {
     }
 
     @Test
+    void aSecondReviewReplacesTheFirst() throws Exception {
+        as(reader, post("/books/borrow/" + dune));
+        review(reader, 1);
+        review(reader, 5).andExpect(status().isOk());
+
+        as(reader, get("/feedbacks/book/" + dune))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].note").value(5.0))
+                .andExpect(jsonPath("$.content[0].ownFeedback").value(true));
+        as(reader, get("/books/" + dune)).andExpect(jsonPath("$.rate").value(5.0));
+    }
+
+    @Test
     void aBorrowerCanReviewABookItsOwnerWithdrew() throws Exception {
         as(reader, post("/books/borrow/" + dune));
         as(owner, patch("/books/archived/" + dune));
@@ -181,8 +194,12 @@ class BookRulesIntegrationTest {
     }
 
     private ResultActions review(User user) throws Exception {
+        return review(user, 4);
+    }
+
+    private ResultActions review(User user, int note) throws Exception {
         return as(user, post("/feedbacks").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"note\":4,\"comment\":\"Great\",\"bookId\":" + dune + "}"));
+                .content("{\"note\":" + note + ",\"comment\":\"Great\",\"bookId\":" + dune + "}"));
     }
 
     private ResultActions as(User user, MockHttpServletRequestBuilder request) throws Exception {
