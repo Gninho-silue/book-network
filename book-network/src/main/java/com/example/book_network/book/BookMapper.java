@@ -1,6 +1,6 @@
 package com.example.book_network.book;
 
-import com.example.book_network.file.FileUtils;
+import com.example.book_network.file.FileStorageService;
 import com.example.book_network.history.BookTransactionHistory;
 import org.springframework.stereotype.Service;
 
@@ -19,7 +19,7 @@ public class BookMapper {
                 .build();
     }
 
-    public BookResponse toBookResponse(Book book) {
+    public BookResponse toBookResponse(Book book, boolean available) {
         return BookResponse.builder()
                 .id(book.getId())
                 .title(book.getTitle())
@@ -30,7 +30,8 @@ public class BookMapper {
                 .archived(book.isArchived())
                 .shareable(book.isShareable())
                 .owner(book.getOwner().fullName())
-                 .cover(FileUtils.readFileFromLocation(book.getBookCover()))
+                .available(available)
+                .coverPath(FileStorageService.publicPath(book.getBookCover()))
                 .build();
     }
 

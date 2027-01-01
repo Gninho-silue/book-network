@@ -6,7 +6,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 
+import java.util.Collection;
 import java.util.Optional;
+import java.util.Set;
 
 public interface BookTransactionHistoryRepository extends JpaRepository<BookTransactionHistory, Integer> {
 
@@ -28,16 +30,20 @@ public interface BookTransactionHistoryRepository extends JpaRepository<BookTran
     )
     Page<BookTransactionHistory> findAllReturnedBook(Pageable pageable, Integer userId);
 
+    /** True while someone has the book, or has returned it without the owner's approval yet. */
+    boolean existsByBookIdAndReturnedApprovedFalse(Integer bookId);
+
+    boolean existsByBookIdAndUserId(Integer bookId, Integer userId);
+
     @Query(
         """
-            SELECT (count (*) > 0) AS isBorrowed
+            SELECT history.book.id
             FROM BookTransactionHistory history
-            WHERE history.user.id = :userId
-            AND history.book.id = :bookId
+            WHERE history.book.id IN :bookIds
             AND history.returnedApproved = false
         """
     )
-    boolean isAlreadyBorrowByUser(Integer bookId, Integer userId);
+    Set<Integer> findBookIdsOnLoan(Collection<Integer> bookIds);
 
     @Query(
           """

@@ -9,13 +9,17 @@ import org.springframework.data.jpa.repository.Query;
 public interface BookRepository extends JpaRepository<Book, Integer>, JpaSpecificationExecutor<Book> {
 
 
+    /** Books other readers share, filtered on a lowercase part of the title, author or ISBN. */
     @Query("""
             SELECT book
             FROM Book book
             WHERE book.archived = false
             AND book.shareable = true
             AND book.owner.id != :userId
+            AND (locate(:query, lower(book.title)) > 0
+                OR locate(:query, lower(book.authorName)) > 0
+                OR locate(:query, lower(book.isbn)) > 0)
            """
     )
-    Page<Book> findAllDisplayableBooks(Pageable pageable, Integer userId);
+    Page<Book> findAllDisplayableBooks(Pageable pageable, Integer userId, String query);
 }
