@@ -5,6 +5,11 @@ import {ActivateAccountComponent} from './pages/activate-account/activate-accoun
 
 export const routes: Routes = [
   {
+    path: '',
+    pathMatch: 'full',
+    redirectTo: 'books'
+  },
+  {
     path: 'login',
     component: LoginComponent
   },
