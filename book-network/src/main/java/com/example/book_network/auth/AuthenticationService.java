@@ -2,6 +2,7 @@ package com.example.book_network.auth;
 
 import com.example.book_network.email.EmailService;
 import com.example.book_network.email.EmailTemplateName;
+import com.example.book_network.exception.OperationNotPermittedException;
 import com.example.book_network.role.RoleRepository;
 import com.example.book_network.security.JwtService;
 import com.example.book_network.user.Token;
@@ -40,7 +41,7 @@ public class AuthenticationService {
 
     public void register(RegistrationRequest request) throws MessagingException {
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("User with this email already exists.");
+            throw new OperationNotPermittedException("User with this email already exists.");
         }
         var userRole = roleRepository.findByName("USER")
                 //todo -better exception handling
@@ -114,15 +115,15 @@ public class AuthenticationService {
                 .token(jwtToken).build();
     }
 
-    @Transactional
+    // The replacement token must be kept even though the request is rejected
+    @Transactional(noRollbackFor = OperationNotPermittedException.class)
     public void activateAccount(String token) throws MessagingException {
         Token savedToken = tokenRepository.findByToken(token)
-                //todo exception has be defined
-                .orElseThrow(() -> new RuntimeException("Invalid Token"));
+                .orElseThrow(() -> new OperationNotPermittedException("Invalid Token"));
 
         if (LocalDateTime.now().isAfter(savedToken.getExpiredAt())) {
             sendValidationEmail(savedToken.getUser());
-            throw new RuntimeException("Activation Token is expired. A new token is generated.");
+            throw new OperationNotPermittedException("Activation Token is expired. A new token is generated.");
         }
 
         var user = userRepository.findById(savedToken.getUser().getId())
