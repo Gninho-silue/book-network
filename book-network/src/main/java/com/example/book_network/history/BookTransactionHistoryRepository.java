@@ -2,6 +2,7 @@ package com.example.book_network.history;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -19,6 +20,7 @@ public interface BookTransactionHistoryRepository extends JpaRepository<BookTran
             WHERE history.user.id = :userId
         """
     )
+    @EntityGraph(attributePaths = "book")
     Page<BookTransactionHistory> findAllBorrowedBook(Pageable pageable, Integer userId);
 
     @Query(
@@ -28,6 +30,7 @@ public interface BookTransactionHistoryRepository extends JpaRepository<BookTran
             WHERE history.book.owner.id = :userId
         """
     )
+    @EntityGraph(attributePaths = "book")
     Page<BookTransactionHistory> findAllReturnedBook(Pageable pageable, Integer userId);
 
     /** True while someone has the book, or has returned it without the owner's approval yet. */

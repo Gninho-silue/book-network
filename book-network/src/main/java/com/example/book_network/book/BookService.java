@@ -2,6 +2,8 @@ package com.example.book_network.book;
 
 import com.example.book_network.common.PageResponse;
 import com.example.book_network.exception.OperationNotPermittedException;
+import com.example.book_network.feedback.BookRating;
+import com.example.book_network.feedback.FeedbackRepository;
 import com.example.book_network.file.FileStorageService;
 import com.example.book_network.history.BookTransactionHistory;
 import com.example.book_network.history.BookTransactionHistoryRepository;
@@ -17,20 +19,25 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class BookService {
 
     private static final String ALREADY_BORROWED = "The requested book is already borrowed.";
+    private static final double NO_RATE = 0.0;
 
     private final BookMapper bookMapper;
     private final BookTransactionHistoryRepository transactionHistoryRepository;
     private final BookRepository bookRepository;
+    private final FeedbackRepository feedbackRepository;
     private final FileStorageService fileStorageService;
 
     public Integer save(BookRequest request, Authentication connectedUser) {
@@ -60,7 +67,8 @@ public class BookService {
 
     public BookResponse findById(Integer bookId, Authentication connectedUser) {
         Book book = findVisibleBook(bookId, (User) connectedUser.getPrincipal());
-        return bookMapper.toBookResponse(book, !transactionHistoryRepository.existsByBookIdAndReturnedApprovedFalse(bookId));
+        boolean available = !transactionHistoryRepository.existsByBookIdAndReturnedApprovedFalse(bookId);
+        return bookMapper.toBookResponse(book, available, findRates(List.of(bookId)).getOrDefault(bookId, NO_RATE));
     }
 
     /**
@@ -89,10 +97,13 @@ public class BookService {
     }
 
     private PageResponse<BookResponse> toPageResponse(Page<Book> books) {
-        // One query for the whole page rather than one per book
-        Set<Integer> onLoan = transactionHistoryRepository.findBookIdsOnLoan(books.map(Book::getId).getContent());
+        // One query each for the whole page rather than one per book
+        List<Integer> bookIds = books.map(Book::getId).getContent();
+        Set<Integer> onLoan = transactionHistoryRepository.findBookIdsOnLoan(bookIds);
+        Map<Integer, Double> rates = findRates(bookIds);
         return new PageResponse<>(
-                books.stream().map(book -> bookMapper.toBookResponse(book, !onLoan.contains(book.getId()))).toList(),
+                books.stream().map(book -> bookMapper.toBookResponse(
+                        book, !onLoan.contains(book.getId()), rates.getOrDefault(book.getId(), NO_RATE))).toList(),
                 books.getNumber(),
                 books.getSize(),
                 books.getTotalElements(),
@@ -101,42 +112,34 @@ public class BookService {
                 books.isLast());
     }
 
+    private Map<Integer, Double> findRates(Collection<Integer> bookIds) {
+        return feedbackRepository.findRatings(bookIds).stream()
+                .collect(Collectors.toMap(BookRating::bookId, BookRating::rounded));
+    }
+
     public PageResponse<BorrowedBookResponse> findAllBorrowedBooks(int page, int size, Authentication connectedUser) {
         User user = (User) connectedUser.getPrincipal();
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdDate").descending());
-        Page<BookTransactionHistory> allBorrowedBooks = transactionHistoryRepository
-                .findAllBorrowedBook(pageable, user.getId());
-        List<BorrowedBookResponse> bookResponses = allBorrowedBooks.stream()
-                .map(bookMapper::toBorrowedBookResponse)
-                .toList();
-
-        return new PageResponse<>(
-                bookResponses,
-                allBorrowedBooks.getNumber(),
-                allBorrowedBooks.getSize(),
-                allBorrowedBooks.getTotalElements(),
-                allBorrowedBooks.getTotalPages(),
-                allBorrowedBooks.isFirst(),
-                allBorrowedBooks.isLast());
+        return toLoanPageResponse(transactionHistoryRepository.findAllBorrowedBook(pageable, user.getId()));
     }
 
     public PageResponse<BorrowedBookResponse> findAllReturnedBooks(int page, int size, Authentication connectedUser) {
         User user = (User) connectedUser.getPrincipal();
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdDate").descending());
-        Page<BookTransactionHistory> allBorrowedBooks = transactionHistoryRepository
-                .findAllReturnedBook(pageable, user.getId());
-        List<BorrowedBookResponse> bookResponses = allBorrowedBooks.stream()
-                .map(bookMapper::toBorrowedBookResponse)
-                .toList();
+        return toLoanPageResponse(transactionHistoryRepository.findAllReturnedBook(pageable, user.getId()));
+    }
 
+    private PageResponse<BorrowedBookResponse> toLoanPageResponse(Page<BookTransactionHistory> loans) {
+        Map<Integer, Double> rates = findRates(loans.stream().map(loan -> loan.getBook().getId()).collect(Collectors.toSet()));
         return new PageResponse<>(
-                bookResponses,
-                allBorrowedBooks.getNumber(),
-                allBorrowedBooks.getSize(),
-                allBorrowedBooks.getTotalElements(),
-                allBorrowedBooks.getTotalPages(),
-                allBorrowedBooks.isFirst(),
-                allBorrowedBooks.isLast());
+                loans.stream().map(loan -> bookMapper.toBorrowedBookResponse(
+                        loan, rates.getOrDefault(loan.getBook().getId(), NO_RATE))).toList(),
+                loans.getNumber(),
+                loans.getSize(),
+                loans.getTotalElements(),
+                loans.getTotalPages(),
+                loans.isFirst(),
+                loans.isLast());
     }
 
     public Integer updateShareableStatus(Integer bookId, Authentication connectedUser) {

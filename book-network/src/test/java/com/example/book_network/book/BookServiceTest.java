@@ -1,6 +1,7 @@
 package com.example.book_network.book;
 
 import com.example.book_network.exception.OperationNotPermittedException;
+import com.example.book_network.feedback.FeedbackRepository;
 import com.example.book_network.file.FileStorageService;
 import com.example.book_network.history.BookTransactionHistory;
 import com.example.book_network.history.BookTransactionHistoryRepository;
@@ -44,6 +45,8 @@ class BookServiceTest {
     private BookTransactionHistoryRepository historyRepository;
     @Mock
     private BookRepository bookRepository;
+    @Mock
+    private FeedbackRepository feedbackRepository;
     @Mock
     private FileStorageService fileStorageService;
     @InjectMocks

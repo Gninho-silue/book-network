@@ -19,14 +19,14 @@ public class BookMapper {
                 .build();
     }
 
-    public BookResponse toBookResponse(Book book, boolean available) {
+    public BookResponse toBookResponse(Book book, boolean available, double rate) {
         return BookResponse.builder()
                 .id(book.getId())
                 .title(book.getTitle())
                 .authorName(book.getAuthorName())
                 .isbn(book.getIsbn())
                 .synopsis(book.getSynopsis())
-                .rate(book.getRate())
+                .rate(rate)
                 .archived(book.isArchived())
                 .shareable(book.isShareable())
                 .owner(book.getOwner().fullName())
@@ -35,14 +35,14 @@ public class BookMapper {
                 .build();
     }
 
-    public BorrowedBookResponse toBorrowedBookResponse(BookTransactionHistory history) {
+    public BorrowedBookResponse toBorrowedBookResponse(BookTransactionHistory history, double rate) {
 
         return BorrowedBookResponse.builder()
                 .id(history.getBook().getId())
                 .title(history.getBook().getTitle())
                 .authorName(history.getBook().getAuthorName())
                 .isbn(history.getBook().getIsbn())
-                .rate(history.getBook().getRate())
+                .rate(rate)
                 .returned(history.isReturned())
                 .returnedApproved(history.isReturnedApproved())
                 .build();
